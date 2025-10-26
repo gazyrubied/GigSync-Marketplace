@@ -1,7 +1,6 @@
-# Project Name
+# GigSync
 
-This first paragraph should be a short description of the app. You can add links
-to your wiki pages that have more detailed descriptions.
+GigSync is your all-in-one event planning app built specifically for musicians, bands, and DJs. Whether you're booking gigs, managing tour dates, or collaborating with venues and clients, GigSync keeps your schedule, setlists, and team communication in perfect harmony.
 
 Your audience for the Readme.md are other developers who are joining your team.
 Specifically, the file should contain detailed instructions that any developer
@@ -12,13 +11,11 @@ following your instructions.
 
 ## External Requirements
 
-List all the stuff the reader will need to install in order to get you app to
-run in their laptop. For example:
-
 In order to build this project you first have to install:
 
--   [Node.js](https://nodejs.org/en/)
--   [MongoDB](https://www.mongodb.com/)
+- [Node.js](https://nodejs.org/en/)(version 18 or higher)
+- [npm] (comes with Node.js)
+- [Git]
 
 If possible, list the actual commands you used to install these, so the reader
 can just cut-n-paste the commands and get everything setup.
@@ -27,10 +24,26 @@ You only need to add instructions for the OS you are using.
 
 ## Setup
 
-Here you list all the one-time things the developer needs to do after cloning
-your repo. Sometimes there is no need for this section, but some apps require
-some first-time configuration from the developer, for example: setting up a
-database for running your webapp locally.
+After cloning the repository, follow these one-time setup steps:
+
+//Clone the repository
+git clone https://github.com/SCCapstone/IronSpur.git
+
+//Install dependencies
+npm install
+
+//Create environment file
+cp .env.example .env
+//Edit .env with your Firebase configuration
+
+Firebase Setup
+Create a new Firebase project at (https://console.firebase.google.com)
+
+Enable Authentication (Email/Password)
+
+Create a Firestore Database
+
+Copy your Firebase configuration and add it to .env:
 
 ## Running
 
@@ -66,3 +79,5 @@ Explain how to run the automated tests.
 # Authors
 
 Your names and emails
+
+Chase Tegtmeier McCracken - chasedt@email.sc.edu
