@@ -40,7 +40,6 @@ Firebase Setup
 Create a new Firebase project at (https://console.firebase.google.com)
 
 Enable Authentication (Email/Password)
-
 Create a Firestore Database
 
 Copy your Firebase configuration and add it to .env:
@@ -54,10 +53,6 @@ Specify the commands for a developer to run the app from the cloned repo.
 Webapps need a deployment section that explains how to get it deployed on the
 Internet. These should be detailed enough so anyone can re-deploy if needed
 . Note that you **do not put passwords in git**.
-
-Mobile apps will also sometimes need some instructions on how to build a
-"release" version, maybe how to sign it, and how to run that binary in an
-emulator or in a physical phone.
 
 # Testing
 
@@ -83,3 +78,5 @@ Your names and emails
 Chase Tegtmeier McCracken - chasedt@email.sc.edu
 
 Rondasha Bonds - rgbonds@email.sc.edu
+
+Barbarnas Sumpter Jr - bsumpter@email.sc.edu
