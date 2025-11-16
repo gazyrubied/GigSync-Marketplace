@@ -1,4 +1,5 @@
 # GigSync
+test
 
 GigSync is your all-in-one event planning app built specifically for musicians, bands, and DJs. Whether you're booking gigs, managing tour dates, or collaborating with venues and clients, GigSync keeps your schedule, setlists, and team communication in perfect harmony.
 
@@ -34,11 +35,9 @@ In some cases you need to install test runners, etc. Explain how.
 
 ## Running Tests
 
-Explain how to run the automated tests.
+Testing is done on Visual Studio Code
 
 # Authors
-
-
 Chase Tegtmeier McCracken - chasedt@email.sc.edu
 
 Rondasha Bonds - rgbonds@email.sc.edu
