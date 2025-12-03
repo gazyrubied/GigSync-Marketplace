@@ -29,6 +29,10 @@ function Navbar() {
               <Link to="/dashboard" className="navbar-link">
                 Dashboard
               </Link>
+              <Link to="/profile" className="navbar-link">
+  Profile
+  </Link>
+
               <Link to="/create-gig" className="navbar-link">
                 Post Gig
               </Link>
@@ -46,6 +50,7 @@ function Navbar() {
                 Sign Up
               </Link>
             </>
+            
           )}
         </div>
 
