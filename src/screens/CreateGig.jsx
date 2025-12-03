@@ -1,17 +1,16 @@
-import { useState } from 'react';
-import { db } from '../config/firebase'; 
-import { collection, addDoc } from 'firebase/firestore'; 
-import { useNavigate } from 'react-router-dom'; 
+import { useState } from "react";
+import { db } from "../config/firebase";
+import { collection, addDoc } from "firebase/firestore";
+import { useNavigate } from "react-router-dom";
 
 function CreateGig() {
   const navigate = useNavigate();
-  
-  const [formData, setFormData] = useState({
-    title: '',
-    venue: '',
-    pay: '',
-    date: ''
 
+  const [formData, setFormData] = useState({
+    title: "",
+    venue: "",
+    pay: "",
+    date: "",
   });
 
   const handleChange = (e) => {
@@ -19,19 +18,17 @@ function CreateGig() {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault(); 
+    e.preventDefault();
 
     try {
       await addDoc(collection(db, "gigs"), {
         title: formData.title,
         venue: formData.venue,
-        pay: Number(formData.pay), 
-        date: formData.date
+        pay: Number(formData.pay),
+        date: formData.date,
       });
 
-      alert("Added Gig"); 
-      navigate('/dashboard'); 
-
+      navigate("/dashboard");
     } catch (error) {
       console.error("Error:", error);
       alert("Error adding gig.");
@@ -39,54 +36,83 @@ function CreateGig() {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10 p-6 bg-gray-800 rounded-lg shadow-lg text-white">
-      <h2 className="text-2xl font-bold mb-6">Post Gig</h2>
-      
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <div className="flex justify-center items-center min-h-screen bg-[#0b1221] px-4">
+      <div className="w-full max-w-md bg-gray-900/80 backdrop-blur-lg p-8 rounded-xl shadow-xl border border-gray-700">
         
-        <input 
-          type="text" 
-          name="title" 
-          placeholder="Event Title" 
-          onChange={handleChange}
-          className="p-3 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500"
-          required
-        />
+        <h2 className="text-3xl font-semibold text-white mb-6 text-center">
+          Post a New Gig
+        </h2>
 
-        <input 
-          type="text" 
-          name="venue" 
-          placeholder="Venue Name" 
-          onChange={handleChange}
-          className="p-3 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500"
-          required
-        />
+        <form onSubmit={handleSubmit} className="space-y-5">
+          
+          {/* Event Title */}
+          <div>
+            <label className="text-sm text-gray-300 mb-1 block">
+              Event Title
+            </label>
+            <input
+              type="text"
+              name="title"
+              placeholder="Ex: Live at Blue Note"
+              onChange={handleChange}
+              className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              required
+            />
+          </div>
 
-        <input 
-          type="number" 
-          name="pay" 
-          placeholder="Pay ($)" 
-          onChange={handleChange}
-          className="p-3 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500"
-          required
-        />
+          {/* Venue Name */}
+          <div>
+            <label className="text-sm text-gray-300 mb-1 block">
+              Venue Name
+            </label>
+            <input
+              type="text"
+              name="venue"
+              placeholder="Ex: Madison Square Garden"
+              onChange={handleChange}
+              className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              required
+            />
+          </div>
 
-        <input 
-          type="date" 
-          name="date" 
-          onChange={handleChange}
-          className="p-3 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500"
-          required
-        />
+          {/* Pay */}
+          <div>
+            <label className="text-sm text-gray-300 mb-1 block">
+              Pay ($)
+            </label>
+            <input
+              type="number"
+              name="pay"
+              placeholder="Ex: 450"
+              onChange={handleChange}
+              className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              required
+            />
+          </div>
 
-        <button 
-          type="Submit" 
-          className="bg-green-600 rounded-full hover:bg-purple-700 py-1kjljklk"
-        >
-          Submit Gig
-        </button>
+          {/* Date */}
+          <div>
+            <label className="text-sm text-gray-300 mb-1 block">
+              Gig Date
+            </label>
+            <input
+              type="date"
+              name="date"
+              onChange={handleChange}
+              className="w-full p-3 rounded-lg bg-gray-800 border border-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              required
+            />
+          </div>
 
-      </form>
+          {/* Submit Button */}
+          <button
+            type="submit"
+            className="w-full bg-gradient-to-r from-green-500 via-green-600 to-green-700 text-white font-semibold py-3 rounded-full hover:opacity-90 transition-all shadow-lg"
+          >
+            Submit Gig
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

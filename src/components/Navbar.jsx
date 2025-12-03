@@ -4,7 +4,6 @@ import { useAuth } from "../contexts/AuthContext";
 import "./Navbar.css";
 
 function Navbar() {
-  // Read auth state from AuthContext
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,8 +30,8 @@ function Navbar() {
                 Dashboard
               </Link>
               <Link to="/profile" className="navbar-link">
-                Profile
-              </Link>
+  Profile
+  </Link>
 
               <Link to="/create-gig" className="navbar-link">
                 Post Gig
