@@ -1,0 +1,118 @@
+/* Auth Pages - SignUp & Login */
+
+.auth-page-container {
+    min-height: 100vh;
+    background-color: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 448px;
+    background-color: #1f2937;
+    border-radius: 8px;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    padding: 32px;
+}
+
+.auth-app-title {
+    font-size: 30px;
+    font-weight: bold;
+    color: white;
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.auth-form-heading {
+    font-size: 20px;
+    font-weight: 600;
+    color: #d1d5db;
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.error-alert {
+    background-color: rgba(239, 68, 68, 0.2);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+    padding: 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 14px;
+}
+
+.form-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: #d1d5db;
+    margin-bottom: 8px;
+}
+
+.form-input {
+    width: 100%;
+    padding: 8px 16px;
+    background-color: #374151;
+    color: white;
+    border: 1px solid #4b5563;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+}
+
+.form-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.submit-button {
+    width: 100%;
+    background-color: #2563eb;
+    color: white;
+    font-weight: 600;
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.submit-button:hover {
+    background-color: #1d4ed8;
+}
+
+.submit-button:disabled {
+    background-color: #4b5563;
+    cursor: not-allowed;
+}
+
+.auth-footer-text {
+    text-align: center;
+    color: #9ca3af;
+    font-size: 14px;
+    margin-top: 24px;
+}
+
+.auth-link {
+    color: #60a5fa;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.auth-link:hover {
+    color: #93c5fd;
+}

@@ -1,20 +1,109 @@
-import { Link } from 'react-router-dom';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import "./Navbar.css";
 
 function Navbar() {
+  // Read auth state from AuthContext
+  const { currentUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    setMenuOpen(false);
+    navigate("/login");
+  };
+
   return (
-    <nav className="bg-gray-800 p-4 text-white">
-      <div className="flex justify-between items-center max-w-6xl mx-auto">
-        
-        <Link to="/" className="text-xl font-bold">
+    <nav className="navbar">
+      <div className="navbar-container">
+        {/* Logo */}
+        <Link to="/" className="navbar-logo">
           GigSync
         </Link>
 
-        <div className="flex gap-6">
-          <Link to="/dashboard" className="hover:text-blue-400">Dashboard</Link>
-          <Link to="/create-gig" className="hover:text-blue-400">Post Gig</Link>
-          <Link to="/login" className="hover:text-blue-400">Login</Link>
+        {/* Desktop Navigation */}
+        <div className="navbar-desktop-menu">
+          {currentUser ? (
+            <>
+              <Link to="/dashboard" className="navbar-link">
+                Dashboard
+              </Link>
+              <Link to="/create-gig" className="navbar-link">
+                Post Gig
+              </Link>
+              <span className="navbar-user-email">{currentUser.email}</span>
+              <button onClick={handleLogout} className="navbar-logout-button">
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="navbar-link">
+                Login
+              </Link>
+              <Link to="/signup" className="navbar-signup-button">
+                Sign Up
+              </Link>
+            </>
+          )}
         </div>
 
+        {/* Mobile Menu Button */}
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="navbar-mobile-toggle"
+          aria-label="Toggle menu"
+        >
+          ☰
+        </button>
+      </div>
+
+      {/* Mobile Navigation */}
+      <div className={`navbar-mobile-menu ${menuOpen ? "open" : ""}`}>
+        {currentUser ? (
+          <>
+            <Link
+              to="/dashboard"
+              onClick={() => setMenuOpen(false)}
+              className="navbar-link"
+            >
+              Dashboard
+            </Link>
+            <Link
+              to="/create-gig"
+              onClick={() => setMenuOpen(false)}
+              className="navbar-link"
+            >
+              Post Gig
+            </Link>
+            <div className="navbar-mobile-user-email">{currentUser.email}</div>
+            <button
+              onClick={handleLogout}
+              className="navbar-mobile-logout-button"
+            >
+              Logout
+            </button>
+          </>
+        ) : (
+          <>
+            <Link
+              to="/login"
+              onClick={() => setMenuOpen(false)}
+              className="navbar-link"
+            >
+              Login
+            </Link>
+            <Link
+              to="/signup"
+              onClick={() => setMenuOpen(false)}
+              className="navbar-mobile-signup-button"
+            >
+              Sign Up
+            </Link>
+          </>
+        )}
       </div>
     </nav>
   );
