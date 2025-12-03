@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { auth, db } from "../config/firebase";
+import { auth, db } from "../config/firebase"; 
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { updateEmail } from "firebase/auth";
 
@@ -11,14 +11,12 @@ export default function Profile() {
   const [state, setState] = useState("");
   const [msg, setMsg] = useState("");
 
-  // Load user data from Firestore
   useEffect(() => {
     if (!user) return;
 
     setEmail(user.email);
 
     const userRef = doc(db, "users", user.uid);
-
     getDoc(userRef).then((snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
@@ -28,7 +26,6 @@ export default function Profile() {
     });
   }, [user]);
 
-  // Save updated profile
   const handleSave = async (e) => {
     e.preventDefault();
     if (!user) return;
@@ -36,12 +33,10 @@ export default function Profile() {
     setMsg("");
 
     try {
-      // Update email in Firebase Auth
       if (email !== user.email) {
         await updateEmail(user, email);
       }
 
-      // Update Firestore fields
       await setDoc(
         doc(db, "users", user.uid),
         { city, state },
@@ -66,7 +61,6 @@ export default function Profile() {
       )}
 
       <form onSubmit={handleSave} className="space-y-4">
-
         <div>
           <label className="block mb-1 text-gray-300">Email</label>
           <input
@@ -84,7 +78,6 @@ export default function Profile() {
             className="w-full p-2 rounded bg-gray-700 text-white"
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="Columbia"
           />
         </div>
 
@@ -95,7 +88,6 @@ export default function Profile() {
             className="w-full p-2 rounded bg-gray-700 text-white"
             value={state}
             onChange={(e) => setState(e.target.value)}
-            placeholder="SC"
           />
         </div>
 
@@ -109,3 +101,4 @@ export default function Profile() {
     </div>
   );
 }
+

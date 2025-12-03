@@ -31,8 +31,8 @@ function Navbar() {
                 Dashboard
               </Link>
               <Link to="/profile" className="navbar-link">
-  Profile
-  </Link>
+                Profile
+              </Link>
 
               <Link to="/create-gig" className="navbar-link">
                 Post Gig
@@ -69,6 +69,14 @@ function Navbar() {
       <div className={`navbar-mobile-menu ${menuOpen ? "open" : ""}`}>
         {currentUser ? (
           <>
+            <Link
+              to="/profile"
+              onClick={() => setMenuOpen(false)}
+              className="navbar-link"
+            >
+              Profile
+            </Link>
+
             <Link
               to="/dashboard"
               onClick={() => setMenuOpen(false)}
