@@ -15,8 +15,8 @@ function App() {
             <Route path="/create-gig" element={<CreateGig />} />
             
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/login" element={<h2>Login Page</h2>} />
-            <Route path="/" element={<h2>Home Page</h2>} />
+            <Route path="/login" element={<h2></h2>} />
+            <Route path="/" element={<h2></h2>} />
           </Routes>
         </div>
 

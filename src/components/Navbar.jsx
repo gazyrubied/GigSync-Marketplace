@@ -10,9 +10,10 @@ function Navbar() {
         </Link>
 
         <div className="flex gap-6">
-          <Link to="/dashboard" className="hover:text-blue-400">Dashboard</Link>
-          <Link to="/create-gig" className="hover:text-blue-400">Post Gig</Link>
-          <Link to="/login" className="hover:text-blue-400">Login</Link>
+          <Link to="/dashboard" className="hover:text-blue-350">Dashboard</Link>
+          <Link to="/create-gig" className="hover:text-blue-350">Post Gig</Link>
+          <Link to="/login" className="hover:text-blue-350">Login</Link>
+          <Link to="/SignUp" className="hover:text-blue-350">Create Account</Link>
         </div>
 
       </div>
