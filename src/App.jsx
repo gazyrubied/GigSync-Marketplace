@@ -1,26 +1,31 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Navbar from './components/Navbar'; 
-import CreateGig from './screens/CreateGig';
-import Dashboard from './screens/Dashboard';
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext";
+import Navbar from "./components/Navbar";
+import SignUp from "./screens/SignUp";
+import Login from "./screens/Login";
+import "./App.css";
 
 function App() {
   return (
     <Router>
-      <div className="min-h-screen bg-gray-900 text-white">
-        
-        <Navbar />
+      <AuthProvider>
+        <div className="app-main-container">
+          <Navbar />
 
-        <div className="p-4 w-full max-w-4xl mx-auto">
-          <Routes>
-            <Route path="/create-gig" element={<CreateGig />} />
-            
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/login" element={<h2></h2>} />
-            <Route path="/" element={<h2></h2>} />
-          </Routes>
+          <div className="app-content-wrapper">
+            <Routes>
+              <Route path="/signup" element={<SignUp />} />
+              <Route path="/login" element={<Login />} />
+              <Route
+                path="/"
+                element={
+                  <h2 className="welcome-heading">Welcome to GigSync</h2>
+                }
+              />
+            </Routes>
+          </div>
         </div>
-
-      </div>
+      </AuthProvider>
     </Router>
   );
 }
