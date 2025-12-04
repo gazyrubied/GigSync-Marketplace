@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { auth, db } from "../config/firebase"; 
+import { auth, db } from "../config/firebase"; // adjust path if file is in /pages
 import {
   collection,
   addDoc,
@@ -7,7 +7,9 @@ import {
   where,
   orderBy,
   onSnapshot,
-} from "firebase/firestore";
+  doc,
+  deleteDoc,
+} from "firebase/firestore";  // <-- added doc, deleteDoc
 
 export default function Calendar() {
   const user = auth.currentUser;
@@ -29,9 +31,9 @@ export default function Calendar() {
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
+      const list = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
       }));
       setEvents(list);
     });
@@ -50,7 +52,7 @@ export default function Calendar() {
         userId: user.uid,
         title: title.trim(),
         venue: venue.trim(),
-        date: new Date(date), // stored as Timestamp in Firestore
+        date: new Date(date), // Firestore Timestamp
         createdAt: new Date(),
       });
 
@@ -61,6 +63,16 @@ export default function Calendar() {
       console.error("Error adding gig to calendar:", err);
     } finally {
       setSaving(false);
+    }
+  };
+
+  // 🔴 Delete a gig from the calendar
+  const handleDeleteGig = async (id) => {
+    try {
+      await deleteDoc(doc(db, "calendarGigs", id));
+      // onSnapshot listener will auto-update `events`
+    } catch (err) {
+      console.error("Error deleting gig:", err);
     }
   };
 
@@ -134,17 +146,27 @@ export default function Calendar() {
           {events.map((gig) => {
             const dateObj =
               gig.date?.toDate ? gig.date.toDate() : new Date(gig.date);
+
             return (
               <li
                 key={gig.id}
-                className="flex justify-between items-center bg-gray-900 rounded-lg px-4 py-3"
+                className="flex flex-col md:flex-row md:items-center md:justify-between bg-gray-900 rounded-lg px-4 py-3 gap-2"
               >
                 <div>
                   <div className="font-semibold">{gig.title}</div>
                   <div className="text-sm text-gray-400">{gig.venue}</div>
                 </div>
-                <div className="text-sm text-gray-300">
-                  {dateObj.toLocaleDateString()}
+
+                <div className="flex items-center gap-3">
+                  <div className="text-sm text-gray-300">
+                    {dateObj.toLocaleDateString()}
+                  </div>
+                  <button
+                    onClick={() => handleDeleteGig(gig.id)}
+                    className="text-xs bg-red-600 hover:bg-red-500 px-3 py-1 rounded font-semibold"
+                  >
+                    Delete
+                  </button>
                 </div>
               </li>
             );
