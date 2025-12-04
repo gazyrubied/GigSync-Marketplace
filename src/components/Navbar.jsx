@@ -30,8 +30,8 @@ function Navbar() {
                 Dashboard
               </Link>
               <Link to="/profile" className="navbar-link">
-  Profile
-  </Link>
+              Profile
+              </Link>
 
               <Link to="/create-gig" className="navbar-link">
                 Post Gig

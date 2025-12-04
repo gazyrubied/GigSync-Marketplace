@@ -5,9 +5,10 @@ import CreateGig from "./screens/CreateGig";
 import Dashboard from "./screens/Dashboard";
 import Login from "./screens/Login";
 import SignUp from "./screens/SignUp";
+import Profile from "./screens/Profile";
 
-// 1. Import the AuthProvider
-import { AuthProvider } from "./contexts/AuthContext"; 
+
+
 
 import "./App.css";
 
@@ -21,9 +22,9 @@ function App() {
 
           <div className="p-4 w-full max-w-7xl mx-auto">
             <Routes>
-              
               <Route path="/create-gig" element={<CreateGig />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/profile" element={<Profile />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<SignUp />} />
               
