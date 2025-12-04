@@ -6,6 +6,7 @@ import Dashboard from "./screens/Dashboard";
 import Login from "./screens/Login";
 import SignUp from "./screens/SignUp";
 import Profile from "./screens/Profile";
+import Calendar from "./screens/Calendar";
 
 
 
@@ -25,6 +26,7 @@ function App() {
               <Route path="/create-gig" element={<CreateGig />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/calendar" element={<Calendar />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<SignUp />} />
               

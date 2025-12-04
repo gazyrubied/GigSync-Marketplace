@@ -29,12 +29,17 @@ function Navbar() {
               <Link to="/dashboard" className="navbar-link">
                 Dashboard
               </Link>
+
               <Link to="/profile" className="navbar-link">
               Profile
               </Link>
 
               <Link to="/create-gig" className="navbar-link">
                 Post Gig
+              </Link>
+
+              <Link to="/calendar" className="navbar-link">
+                Calendar
               </Link>
               <span className="navbar-user-email">{currentUser.email}</span>
               <button onClick={handleLogout} className="navbar-logout-button">
@@ -89,6 +94,14 @@ function Navbar() {
               className="navbar-link"
             >
               Post Gig
+            </Link>
+            
+            <Link
+              to="/calendar"
+              onClick={() => setMenuOpen(false)}
+              className="navbar-link"
+            >
+              Calendar
             </Link>
             <div className="navbar-mobile-user-email">{currentUser.email}</div>
             <button
