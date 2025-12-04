@@ -30,3 +30,5 @@ Rondasha Bonds - rgbonds@email.sc.edu
 Barbarnas Sumpter Jr - bsumpter@email.sc.edu
 
 Gazy Rubied - grubied@email.sc.edu
+
+Jack Lucania - jlucania@email.sc.edu
