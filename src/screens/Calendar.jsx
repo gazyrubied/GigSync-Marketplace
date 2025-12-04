@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { auth, db } from "../config/firebase"; // adjust path if file is in /pages
+import { auth, db } from "../config/firebase"; 
 import {
   collection,
   addDoc,
@@ -9,7 +9,7 @@ import {
   onSnapshot,
   doc,
   deleteDoc,
-} from "firebase/firestore";  // <-- added doc, deleteDoc
+} from "firebase/firestore";  
 
 export default function Calendar() {
   const user = auth.currentUser;
