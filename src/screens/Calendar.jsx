@@ -66,7 +66,7 @@ export default function Calendar() {
     }
   };
 
-  // 🔴 Delete a gig from the calendar
+  //  Delete a gig from the calendar
   const handleDeleteGig = async (id) => {
     try {
       await deleteDoc(doc(db, "calendarGigs", id));
