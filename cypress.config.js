@@ -3,7 +3,7 @@ import { defineConfig } from "cypress";
 export default defineConfig({
   e2e: {
     baseUrl: "http://localhost:5173",
-    specPattern: "tests/behavioral/**/*.cy.js",
+    specPattern: ["tests/behavioral/**/*.cy.js", "tests/unit/**/*.cy.js"],
     supportFile: false,
     // Timeout for each test (in milliseconds)
     // Tests will fail if they take longer than this
