@@ -1,81 +1,55 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../config/firebase";
+import { auth, db } from "../config/firebase"; // Import 'db' to access Firestore
+import { doc, setDoc } from "firebase/firestore"; // Import Firestore functions
 import "./Auth.css";
 
-// Simple form with 3 fields
 export default function SignUp() {
-  const [email, setEmail] = useState(""); // Store user's email
-  const [password, setPassword] = useState(""); // Store password
-  const [confirmPassword, setConfirmPassword] = useState(""); // Verify password match
-  const [error, setError] = useState(""); // Show errors
-  const [loading, setLoading] = useState(false); // Disable button while submitting
+  const [email, setEmail] = useState(""); 
+  const [password, setPassword] = useState(""); 
+  const [confirmPassword, setConfirmPassword] = useState(""); 
+  const [role, setRole] = useState("artist"); // New state to capture User Role
+  const [error, setError] = useState(""); 
+  const [loading, setLoading] = useState(false); 
   const navigate = useNavigate();
 
-  // Should be abel to validate email format
   const validateEmail = (email) => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(email);
   };
 
-  // When form submitted:
-  // 1. Check all fields are filled
-  // 2. Validate email format
-  // 3. Check password is 6+ chars
-  // 4. Check passwords match
-  // 5. Send to Firebase
-  // 6. If success → redirect to /dashboard
-  // 7. If error → show user-friendly message
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    // Client-side validation
-    if (!email.trim()) {
-      setError("Email is required");
-      return;
-    }
-
-    if (!validateEmail(email)) {
-      setError("Please enter a valid email address");
-      return;
-    }
-
-    if (!password) {
-      setError("Password is required");
-      return;
-    }
-
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-
-    if (!confirmPassword) {
-      setError("Please confirm your password");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
+    // Client-side validation (Existing)
+    if (!email.trim()) { setError("Email is required"); return; }
+    if (!validateEmail(email)) { setError("Please enter a valid email address"); return; }
+    if (!password) { setError("Password is required"); return; }
+    if (password.length < 6) { setError("Password must be at least 6 characters"); return; }
+    if (password !== confirmPassword) { setError("Passwords do not match"); return; }
 
     setLoading(true);
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        email: user.email,
+        role: role, 
+        createdAt: new Date(),
+        displayName: "",
+        city: "",
+        state: ""
+      });
+
       navigate("/dashboard");
     } catch (err) {
-      // Firebase error handling
       if (err.code === "auth/email-already-in-use") {
-        setError("Email already in use. Please try another.");
-      } else if (err.code === "auth/weak-password") {
-        setError("Password is too weak. Use at least 6 characters.");
-      } else if (err.code === "auth/invalid-email") {
-        setError("Invalid email format");
+        setError("Email already in use.");
       } else {
         setError("Failed to create account. Please try again.");
       }
@@ -129,16 +103,26 @@ export default function SignUp() {
             />
           </div>
 
+          <div>
+            <label className="form-label">I am a:</label>
+            <select 
+              className="form-input" 
+              value={role} 
+              onChange={(e) => setRole(e.target.value)}
+              disabled={loading}
+            >
+              <option value="artist">Artist (Finding Gigs)</option>
+              <option value="venue">Venue Owner(Posting Gigs)</option>
+            </select>
+          </div>
+
           <button type="submit" disabled={loading} className="submit-button">
             {loading ? "Creating Account..." : "Sign Up"}
           </button>
         </form>
 
         <p className="auth-footer-text">
-          Already have an account?{" "}
-          <Link to="/login" className="auth-link">
-            Log in here
-          </Link>
+          Already have account? <Link to="/login" className="auth-link">Log in here</Link>
         </p>
       </div>
     </div>

@@ -21,7 +21,7 @@ export default function Calendar() {
 
   // Load this user's gigs from Firestore
   useEffect(() => {
-    if (!user) {
+    if (!user || !user.role) {
       setEvents([]);
       setLoadError(null);
       return;

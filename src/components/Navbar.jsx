@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import "./Navbar.css";
 
 function Navbar() {
-  const { currentUser, logout } = useAuth();
+  const { currentUser, logout } = useAuth(); // currentUser should now have a .role property
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -17,30 +17,24 @@ function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-container">
-        {/* Logo */}
-        <Link to="/" className="navbar-logo">
-          GigSync
-        </Link>
+        <Link to="/" className="navbar-logo">GigSync</Link>
 
         {/* Desktop Navigation */}
         <div className="navbar-desktop-menu">
           {currentUser ? (
             <>
-              <Link to="/dashboard" className="navbar-link">
-                Dashboard
-              </Link>
+              {/* Everyone sees Dashboard, Profile, and Calendar */}
+              <Link to="/dashboard" className="navbar-link">Dashboard</Link>
+              <Link to="/profile" className="navbar-link">Profile</Link>
+              <Link to="/calendar" className="navbar-link">Calendar</Link>
 
-              <Link to="/profile" className="navbar-link">
-              Profile
-              </Link>
+              {/* ONLY Venues see the Post Gig link */}
+              {currentUser.role === 'venue' && (
+                <Link to="/create-gig" className="navbar-link">
+                  Post Gig
+                </Link>
+              )}
 
-              <Link to="/create-gig" className="navbar-link">
-                Post Gig
-              </Link>
-
-              <Link to="/calendar" className="navbar-link">
-                Calendar
-              </Link>
               <span className="navbar-user-email">{currentUser.email}</span>
               <button onClick={handleLogout} className="navbar-logout-button">
                 Logout
@@ -48,85 +42,47 @@ function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="navbar-link">
-                Login
-              </Link>
-              <Link to="/signup" className="navbar-signup-button">
-                Sign Up
-              </Link>
+              <Link to="/login" className="navbar-link">Login</Link>
+              <Link to="/signup" className="navbar-signup-button">Sign Up</Link>
             </>
-            
           )}
         </div>
 
         {/* Mobile Menu Button */}
-        <button
-          onClick={() => setMenuOpen(!menuOpen)}
-          className="navbar-mobile-toggle"
-          aria-label="Toggle menu"
-        >
+        <button onClick={() => setMenuOpen(!menuOpen)} className="navbar-mobile-toggle">
           ☰
         </button>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile Navigation (Updated with same role logic) */}
       <div className={`navbar-mobile-menu ${menuOpen ? "open" : ""}`}>
         {currentUser ? (
           <>
-            <Link
-              to="/profile"
-              onClick={() => setMenuOpen(false)}
-              className="navbar-link"
-            >
-              Profile
-            </Link>
-
-            <Link
-              to="/dashboard"
-              onClick={() => setMenuOpen(false)}
-              className="navbar-link"
-            >
+            <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="navbar-link">
               Dashboard
             </Link>
-            <Link
-              to="/create-gig"
-              onClick={() => setMenuOpen(false)}
-              className="navbar-link"
-            >
-              Post Gig
+            <Link to="/profile" onClick={() => setMenuOpen(false)} className="navbar-link">
+              Profile
             </Link>
             
-            <Link
-              to="/calendar"
-              onClick={() => setMenuOpen(false)}
-              className="navbar-link"
-            >
+            {/* Conditional Mobile Link */}
+            {currentUser.role === 'venue' && (
+              <Link to="/create-gig" onClick={() => setMenuOpen(false)} className="navbar-link">
+                Post Gig
+              </Link>
+            )}
+            
+            <Link to="/calendar" onClick={() => setMenuOpen(false)} className="navbar-link">
               Calendar
             </Link>
-            <div className="navbar-mobile-user-email">{currentUser.email}</div>
-            <button
-              onClick={handleLogout}
-              className="navbar-mobile-logout-button"
-            >
+            <button onClick={handleLogout} className="navbar-mobile-logout-button">
               Logout
             </button>
           </>
         ) : (
           <>
-            <Link
-              to="/login"
-              onClick={() => setMenuOpen(false)}
-              className="navbar-link"
-            >
-              Login
-            </Link>
-            <Link
-              to="/signup"
-              onClick={() => setMenuOpen(false)}
-              className="navbar-mobile-signup-button"
-            >
-              Sign Up
-            </Link>
+            <Link to="/login" onClick={() => setMenuOpen(false)} className="navbar-link">Login</Link>
+            <Link to="/signup" onClick={() => setMenuOpen(false)} className="navbar-mobile-signup-button">Sign Up</Link>
           </>
         )}
       </div>

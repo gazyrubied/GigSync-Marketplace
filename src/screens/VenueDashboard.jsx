@@ -20,7 +20,7 @@ function Dashboard() {
   }, []);
 
   const handleDelete = async (id) => {
-    if (window.confirm("Do you want to delte this gig?")) {
+    if (window.confirm("Do you want to delete this gig?")) {
       try {
         await deleteDoc(doc(db, 'gigs', id));
       } catch (error) {
