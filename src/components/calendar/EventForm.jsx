@@ -7,6 +7,7 @@ import { useState } from "react";
 export default function EventForm({ onSubmit, saving = false }) {
   const [title, setTitle] = useState("");
   const [venue, setVenue] = useState("");
+  const [pay, setPay] = useState("");
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("10:00");
@@ -17,8 +18,8 @@ export default function EventForm({ onSubmit, saving = false }) {
     e.preventDefault();
     setError("");
 
-    if (!title.trim() || !venue.trim() || !date) {
-      setError("Please fill in title, venue, and date.");
+    if (!title.trim() || !venue.trim() || !date || pay === "") {
+      setError("Please fill in title, venue, pay, and date.");
       return;
     }
 
@@ -27,10 +28,17 @@ export default function EventForm({ onSubmit, saving = false }) {
       return;
     }
 
+    const payNumber = Number(pay);
+    if (Number.isNaN(payNumber) || payNumber < 0) {
+      setError("Pay must be a number (0 or greater).");
+      return;
+    }
+
     try {
       await onSubmit({
         title: title.trim(),
         venue: venue.trim(),
+        pay: payNumber,
         date,
         startTime,
         endTime,
@@ -39,6 +47,7 @@ export default function EventForm({ onSubmit, saving = false }) {
 
       setTitle("");
       setVenue("");
+      setPay("");
       setDate("");
       setStartTime("09:00");
       setEndTime("10:00");
@@ -68,6 +77,19 @@ export default function EventForm({ onSubmit, saving = false }) {
           placeholder="Venue name"
           value={venue}
           onChange={(e) => setVenue(e.target.value)}
+        />
+      </div>
+
+      <div className="md:col-span-1">
+        <label className="block text-sm mb-1 text-gray-300">Pay ($)</label>
+        <input
+          type="number"
+          min="0"
+          step="1"
+          className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600"
+          placeholder="Ex: 450"
+          value={pay}
+          onChange={(e) => setPay(e.target.value)}
         />
       </div>
 

@@ -8,6 +8,7 @@ import {
   onSnapshot,
   doc,
   deleteDoc,
+  updateDoc,
 } from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
 import EventForm from "../components/calendar/EventForm";
@@ -18,10 +19,11 @@ export default function Calendar() {
   const [events, setEvents] = useState([]);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [selectedGig, setSelectedGig] = useState(null);
 
   // Load this user's gigs from Firestore
   useEffect(() => {
-    if (!user || !user.role) {
+    if (!user) {
       setEvents([]);
       setLoadError(null);
       return;
@@ -66,6 +68,7 @@ export default function Calendar() {
         userId: user.uid,
         title: formData.title,
         venue: formData.venue,
+        pay: formData.pay,
         date: eventDate,
         startTime: formData.startTime,
         endTime: formData.endTime,
@@ -87,6 +90,16 @@ export default function Calendar() {
       // onSnapshot listener will auto-update `events`
     } catch (err) {
       console.error("Error deleting gig:", err);
+    }
+  };
+
+  const handleToggleFavorite = async (gig) => {
+    try {
+      await updateDoc(doc(db, "calendarGigs", gig.id), {
+        isFavorite: !gig.isFavorite,
+      });
+    } catch (err) {
+      console.error("Error updating favorite:", err);
     }
   };
 
@@ -119,7 +132,10 @@ export default function Calendar() {
         <h2 className="text-xl font-semibold mb-4">
           Calendar — Use arrows to change month
         </h2>
-        <CalendarGrid events={user ? events : []} onSelectEvent={() => {}} />
+        <CalendarGrid
+          events={user ? events : []}
+          onSelectEvent={(event) => setSelectedGig(event.resource)}
+        />
       </div>
 
       {/* Events List */}
@@ -145,10 +161,17 @@ export default function Calendar() {
                 key={gig.id}
                 className="flex flex-col md:flex-row md:items-center md:justify-between bg-gray-900 rounded-lg px-4 py-3 gap-2"
               >
-                <div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedGig(gig)}
+                  className="text-left"
+                >
                   <div className="font-semibold">{gig.title}</div>
                   <div className="text-sm text-gray-400">{gig.venue}</div>
-                </div>
+                  <div className="text-sm text-gray-400">
+                    {gig.startTime ? `${gig.startTime}–${gig.endTime}` : "09:00–10:00"}
+                  </div>
+                </button>
 
                 <div className="flex items-center gap-3">
                   <div className="text-sm text-gray-300">
@@ -166,6 +189,70 @@ export default function Calendar() {
           })}
         </ul>
       </div>
+
+      {/* Details Modal */}
+      {selectedGig && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setSelectedGig(null)}
+            aria-label="Close"
+          />
+          <div className="relative w-full max-w-lg mx-4 bg-gray-900 border border-gray-700 rounded-xl p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-2xl font-bold">{selectedGig.title}</h3>
+                <p className="text-gray-400">{selectedGig.venue}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleToggleFavorite(selectedGig)}
+                className="text-2xl leading-none"
+                title={selectedGig.isFavorite ? "Unstar" : "Star"}
+              >
+                {selectedGig.isFavorite ? "★" : "☆"}
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2 text-gray-200">
+              <div>
+                <span className="text-gray-400">Date: </span>
+                {selectedGig.date?.toDate
+                  ? selectedGig.date.toDate().toLocaleDateString()
+                  : new Date(selectedGig.date).toLocaleDateString()}
+              </div>
+              <div>
+                <span className="text-gray-400">Time: </span>
+                {selectedGig.startTime ?? "09:00"}–{selectedGig.endTime ?? "10:00"}
+              </div>
+              <div>
+                <span className="text-gray-400">Pay: </span>${selectedGig.pay ?? 0}
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedGig(null)}
+                className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded font-semibold"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleDeleteGig(selectedGig.id);
+                  setSelectedGig(null);
+                }}
+                className="bg-red-600 hover:bg-red-500 px-4 py-2 rounded font-semibold"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

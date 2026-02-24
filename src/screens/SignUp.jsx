@@ -59,7 +59,7 @@ export default function SignUp() {
   };
 
   return (
-    <div className="auth-page-container">
+    <div className="max-w-xl mx-auto mt-10 px-4">
       <div className="auth-card">
         <h1 className="auth-app-title">GigSync</h1>
         <h2 className="auth-form-heading">Create Account</h2>

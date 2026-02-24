@@ -30,6 +30,7 @@ export function normalizeCalendarGig(gig) {
     userId: gig.userId,
     title: gig.title ?? "",
     venue: gig.venue ?? "",
+    pay: gig.pay ?? 0,
     date: gig.date,
     startTime: gig.startTime ?? DEFAULT_START_TIME,
     endTime: gig.endTime ?? DEFAULT_END_TIME,
