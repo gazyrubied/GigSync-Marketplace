@@ -10,10 +10,13 @@ export default function Profile() {
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [msg, setMsg] = useState("");
+  const [bio, setBio] = useState("")
+  const [instruments, setIntruments] = useState("");
+  const [social, setSocial] = useState("");
+  const [photo, setPhoto] = useState("");
 
   useEffect(() => {
     if (!user) return;
-
     setEmail(user.email);
 
     const userRef = doc(db, "users", user.uid);
@@ -22,6 +25,11 @@ export default function Profile() {
         const data = snapshot.data();
         setCity(data.city || "");
         setState(data.state || "");
+        setBio(data.bio || "");
+        setIntruments(data.instruments || "");
+        setSocial(data.social || "");
+        setPhoto(data.photo || "");
+
       }
     });
   }, [user]);
