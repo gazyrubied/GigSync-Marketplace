@@ -1,5 +1,5 @@
 import GigFeed from "../components/GigFeed";
 
 export default function VenueDashboard() {
-  return <GigFeed />;
+  return <GigFeed mode ="venue" />;
 }

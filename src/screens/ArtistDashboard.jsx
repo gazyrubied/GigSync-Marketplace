@@ -1,5 +1,5 @@
 import GigFeed from "../components/GigFeed";
 
 export default function ArtistDashboard() {
-  return <GigFeed />;
+  return <GigFeed mode="artist" />;
 }
