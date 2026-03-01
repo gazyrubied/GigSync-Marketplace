@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { db } from "../config/firebase";
-import { collection, addDoc, doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore"; // Optimized imports
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -32,38 +32,18 @@ function CreateGig() {
       setError("Please log in before posting a gig.");
       return;
     }
-
     if (formData.startTime >= formData.endTime) {
       setError("End time must be after start time.");
       return;
     }
 
     try {
-      // ✅ Load venue user's profile to get venue number (ex: 71)
-      const profileSnap = await getDoc(doc(db, "users", currentUser.uid));
-      const profile = profileSnap.exists() ? profileSnap.data() : null;
-
-      if (!profile || profile.role !== "venue") {
-        setError("Only venue accounts can post gigs.");
-        return;
-      }
-
-      const venueNumber = profile.venueId; // this should be 71 for the special venue
-      if (venueNumber === undefined || venueNumber === null || venueNumber === "") {
-        setError("Your venue account is missing a venueId (e.g., 71). Set it in Firestore users/{uid}.");
-        return;
-      }
-
       const [y, m, d] = formData.date.split("-").map(Number);
       const eventDate = new Date(y, m - 1, d);
 
       const gigPayload = {
-        // Keep UID ownership (good for permissions)
-        venueUid: currentUser.uid,
-
-        // 🔥 The numeric venue id (powers Venue #71 dashboard)
-        venueNumber: Number(venueNumber),
-
+        venueUid: currentUser.uid, 
+        venueNumber: 0,            
         title: formData.title,
         venue: formData.venue,
         pay: Number(formData.pay),
@@ -71,22 +51,22 @@ function CreateGig() {
         targetGenre: formData.targetGenre,
         startTime: formData.startTime,
         endTime: formData.endTime,
-
-        createdAt: serverTimestamp(),
+        createdAt: serverTimestamp(), 
       };
-
       const gigRef = await addDoc(collection(db, "gigs"), gigPayload);
+
 
       await addDoc(collection(db, "calendarGigs"), {
         ...gigPayload,
+        userId: currentUser.uid,
         isFavorite: false,
         sourceGigId: gigRef.id,
       });
 
       navigate("/dashboard");
     } catch (error) {
-      console.error("Error:", error);
-      alert("Error adding gig.");
+      console.error("Error adding gig:", error);
+      setError("Failed to post gig. Please try again.");
     }
   };
 
@@ -120,7 +100,7 @@ function CreateGig() {
 
           <div>
             <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
-              Target Artist
+              Target Artist Genre
             </label>
             <select
               name="targetGenre"
