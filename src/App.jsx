@@ -8,6 +8,7 @@ import Profile from "./screens/Profile";
 import Calendar from "./screens/Calendar";
 import ArtistDashboard from "./screens/ArtistDashboard";
 import VenueDashboard from "./screens/VenueDashboard";
+import GigDetails from "./screens/GigDetails";
 import "./App.css";
 
 function DashboardSelector() {
@@ -30,6 +31,7 @@ function App() {
             <Routes>
               <Route path="/create-gig" element={<CreateGig />} />
               <Route path="/dashboard" element={<DashboardSelector />} /> 
+              <Route path="/gigs/:gigId" element={<GigDetails />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/login" element={<Login />} />

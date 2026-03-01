@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
 import { normalizeCalendarGig } from "../utils/calendarUtils";
+import { useNavigate } from "react-router-dom";
 
 function toDate(value) {
   if (!value) return null;
@@ -35,6 +36,7 @@ export default function GigFeed({ mode }) {
   const [personalGigs, setPersonalGigs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const gigsRef = collection(db, "gigs");
@@ -168,7 +170,21 @@ export default function GigFeed({ mode }) {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <button className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg text-sm font-semibold" onClick={() => setSelected(gig)}>
+                <button
+                  className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg text-sm font-semibold"
+                  onClick={() => {
+                    const idToOpen =
+                      gig._source === "personal" ? gig.sourceGigId : gig.id;
+
+                    if (!idToOpen) {
+                      alert("No details available.");
+                      return;
+                    }
+
+                    console.log("NAVIGATING TO:", `/gigs/${idToOpen}`);
+                    navigate(`/gigs/${idToOpen}`);
+                  }}
+                >
                   Details
                 </button>
 
