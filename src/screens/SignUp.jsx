@@ -39,7 +39,8 @@ export default function SignUp() {
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         email: user.email,
-        role: role, 
+        role: role,
+        venueId: role === "venue" ? null : null, // placeholder for now
         createdAt: new Date(),
         displayName: "",
         city: "",
