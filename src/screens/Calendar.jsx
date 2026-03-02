@@ -1,251 +1,534 @@
-import { useEffect, useState } from "react";
-import { db } from "../config/firebase";
+import { useEffect, useMemo, useState } from "react";
+import { auth, db } from "../config/firebase";
 import {
   collection,
   addDoc,
   query,
   where,
+  orderBy,
   onSnapshot,
   doc,
   deleteDoc,
-  updateDoc,
 } from "firebase/firestore";
-import { useAuth } from "../contexts/AuthContext";
-import EventForm from "../components/calendar/EventForm";
-import CalendarGrid from "../components/calendar/CalendarGrid";
 
 export default function Calendar() {
-  const { currentUser: user } = useAuth();
+  const user = auth.currentUser;
+
+  const [title, setTitle] = useState("");
+  const [venue, setVenue] = useState("");
+  const [date, setDate] = useState(""); // yyyy-mm-dd from input
+  const [type, setType] = useState("Other");
+
   const [events, setEvents] = useState([]);
   const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState(null);
-  const [selectedGig, setSelectedGig] = useState(null);
+
+  // modal + day drawer
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedDayISO, setSelectedDayISO] = useState(null);
+
+  // calendar view (month)
+  const [viewDate, setViewDate] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(1);
+    return d;
+  });
+
+  const TYPES = useMemo(() => ["Class", "Work", "Personal", "Other"], []);
+
+  const typeBadgeClass = (t) => {
+    switch ((t || "Other").toLowerCase()) {
+      case "class":
+        return "bg-indigo-600/20 text-indigo-200 border-indigo-500/30";
+      case "work":
+        return "bg-emerald-600/20 text-emerald-200 border-emerald-500/30";
+      case "personal":
+        return "bg-pink-600/20 text-pink-200 border-pink-500/30";
+      default:
+        return "bg-gray-600/20 text-gray-200 border-gray-500/30";
+    }
+  };
+
+  // -------- date helpers (no libs) --------
+  const toISODate = (d) => {
+    const x = new Date(d);
+    x.setHours(0, 0, 0, 0);
+    const yyyy = x.getFullYear();
+    const mm = String(x.getMonth() + 1).padStart(2, "0");
+    const dd = String(x.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const startOfMonthGrid = (monthDate) => {
+    // monthDate is set to the 1st already
+    const first = new Date(monthDate);
+    const dow = first.getDay(); // 0=Sun
+    const start = new Date(first);
+    start.setDate(first.getDate() - dow); // back to Sunday
+    start.setHours(0, 0, 0, 0);
+    return start;
+  };
+
+  const buildMonthGrid = (monthDate) => {
+    // 6 weeks x 7 days = 42 cells
+    const start = startOfMonthGrid(monthDate);
+    const days = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      d.setHours(0, 0, 0, 0);
+      days.push(d);
+    }
+    return days;
+  };
+
+  const monthLabel = useMemo(() => {
+    return viewDate.toLocaleString(undefined, { month: "long", year: "numeric" });
+  }, [viewDate]);
+
+  const gridDays = useMemo(() => buildMonthGrid(viewDate), [viewDate]);
+
+  // Normalize events: add dateObj + isoDay for grouping
+  const normalizedEvents = useMemo(() => {
+    return (events || []).map((gig) => {
+      const dateObj = gig.date?.toDate ? gig.date.toDate() : new Date(gig.date);
+      dateObj.setHours(0, 0, 0, 0);
+      const isoDay = toISODate(dateObj);
+      return {
+        ...gig,
+        dateObj,
+        isoDay,
+        type: gig.type || "Other",
+      };
+    });
+  }, [events]);
+
+  // Group events by yyyy-mm-dd
+  const eventsByDay = useMemo(() => {
+    const map = new Map();
+    for (const ev of normalizedEvents) {
+      if (!ev.isoDay) continue;
+      if (!map.has(ev.isoDay)) map.set(ev.isoDay, []);
+      map.get(ev.isoDay).push(ev);
+    }
+    // keep stable sorting inside each day (by createdAt if available, else title)
+    for (const [k, arr] of map.entries()) {
+      arr.sort((a, b) => {
+        const at = a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt ? new Date(a.createdAt) : null;
+        const bt = b.createdAt?.toDate ? b.createdAt.toDate() : b.createdAt ? new Date(b.createdAt) : null;
+        const av = at?.getTime?.() ?? 0;
+        const bv = bt?.getTime?.() ?? 0;
+        if (av !== bv) return av - bv;
+        return String(a.title).localeCompare(String(b.title));
+      });
+      map.set(k, arr);
+    }
+    return map;
+  }, [normalizedEvents]);
+
+  const todayISO = useMemo(() => toISODate(new Date()), []);
 
   // Load this user's gigs from Firestore
   useEffect(() => {
-    if (!user) {
-      setEvents([]);
-      setLoadError(null);
-      return;
-    }
+    if (!user) return;
 
-    setLoadError(null);
     const gigsRef = collection(db, "calendarGigs");
-    const q = query(gigsRef, where("userId", "==", user.uid));
+    const q = query(gigsRef, where("userId", "==", user.uid), orderBy("date", "asc"));
 
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const list = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        }));
-        list.sort((a, b) => {
-          const dateA = a.date?.toDate ? a.date.toDate() : new Date(a.date);
-          const dateB = b.date?.toDate ? b.date.toDate() : new Date(b.date);
-          return dateA - dateB;
-        });
-        setEvents(list);
-      },
-      (err) => {
-        console.error("Firestore calendar error:", err);
-        setLoadError(err.message || "Failed to load calendar events.");
-      }
-    );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const list = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+      }));
+      setEvents(list);
+    });
 
     return () => unsubscribe();
   }, [user]);
 
-  const handleAddGig = async (formData) => {
+  const handleAddGig = async (e) => {
+    e.preventDefault();
     if (!user) return;
+    if (!title.trim() || !venue.trim() || !date) return;
 
     setSaving(true);
     try {
-      const [y, m, d] = formData.date.split("-").map(Number);
-      const eventDate = new Date(y, m - 1, d);
+      // store date as midnight local time for consistent day grouping
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
 
       await addDoc(collection(db, "calendarGigs"), {
         userId: user.uid,
-        title: formData.title,
-        venue: formData.venue,
-        pay: formData.pay,
-        date: eventDate,
-        startTime: formData.startTime,
-        endTime: formData.endTime,
-        isFavorite: formData.isFavorite ?? false,
+        title: title.trim(),
+        venue: venue.trim(),
+        date: d,
+        type: type || "Other",
         createdAt: new Date(),
       });
+
+      setTitle("");
+      setVenue("");
+      setDate("");
+      setType("Other");
     } catch (err) {
       console.error("Error adding gig to calendar:", err);
-      throw err;
     } finally {
       setSaving(false);
     }
   };
 
-  //  Delete a gig from the calendar
   const handleDeleteGig = async (id) => {
     try {
       await deleteDoc(doc(db, "calendarGigs", id));
-      // onSnapshot listener will auto-update `events`
     } catch (err) {
       console.error("Error deleting gig:", err);
     }
   };
 
-  const handleToggleFavorite = async (gig) => {
-    try {
-      await updateDoc(doc(db, "calendarGigs", gig.id), {
-        isFavorite: !gig.isFavorite,
-      });
-    } catch (err) {
-      console.error("Error updating favorite:", err);
-    }
+  const closeModal = () => setSelectedEvent(null);
+
+  const goPrevMonth = () => {
+    const d = new Date(viewDate);
+    d.setMonth(d.getMonth() - 1);
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    setViewDate(d);
   };
 
-  return (
-    <div className="max-w-4xl mx-auto mt-10 text-white">
-      <h1 className="text-3xl font-bold mb-6 text-center">Gig Calendar</h1>
+  const goNextMonth = () => {
+    const d = new Date(viewDate);
+    d.setMonth(d.getMonth() + 1);
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    setViewDate(d);
+  };
 
-      {!user && (
-        <p className="text-center text-amber-400 mb-6">
-          Please log in to add and view calendar events.
-        </p>
-      )}
+  const goToday = () => {
+    const d = new Date();
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    setViewDate(d);
+    setSelectedDayISO(toISODate(new Date()));
+  };
+
+  const selectedDayEvents = useMemo(() => {
+    if (!selectedDayISO) return [];
+    return eventsByDay.get(selectedDayISO) || [];
+  }, [eventsByDay, selectedDayISO]);
+
+  return (
+    <div className="max-w-6xl mx-auto mt-10 text-white px-4">
+      <h1 className="text-3xl font-bold mb-6 text-center">Gig Calendar</h1>
 
       {/* Add Gig Form */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 mb-8">
         <h2 className="text-xl font-semibold mb-4">Add Gig to Calendar</h2>
-        {user ? (
-          <EventForm onSubmit={handleAddGig} saving={saving} />
-        ) : (
-          <p className="text-gray-400">Log in to add events.</p>
-        )}
+
+        <form onSubmit={handleAddGig} className="grid gap-4 md:grid-cols-4">
+          <div className="md:col-span-1">
+            <label className="block text-sm mb-1 text-gray-300">Gig Title</label>
+            <input
+              className="w-full p-2 rounded bg-gray-700 text-white"
+              placeholder="Wedding, Bar Show, etc."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </div>
+
+          <div className="md:col-span-1">
+            <label className="block text-sm mb-1 text-gray-300">Venue</label>
+            <input
+              className="w-full p-2 rounded bg-gray-700 text-white"
+              placeholder="Venue name"
+              value={venue}
+              onChange={(e) => setVenue(e.target.value)}
+            />
+          </div>
+
+          <div className="md:col-span-1">
+            <label className="block text-sm mb-1 text-gray-300">Date</label>
+            <input
+              type="date"
+              className="w-full p-2 rounded bg-gray-700 text-white"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </div>
+
+          <div className="md:col-span-1">
+            <label className="block text-sm mb-1 text-gray-300">Type</label>
+            <select
+              className="w-full p-2 rounded bg-gray-700 text-white"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+            >
+              {TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-4 flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-semibold disabled:opacity-60"
+            >
+              {saving ? "Saving..." : "Add to Calendar"}
+            </button>
+          </div>
+        </form>
       </div>
 
-      {loadError && (
-        <p className="text-center text-red-400 mb-6">{loadError}</p>
-      )}
+      {/* Calendar Header */}
+      <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={goPrevMonth}
+            className="px-3 py-2 rounded bg-gray-700 hover:bg-gray-600"
+            aria-label="Previous month"
+          >
+            ←
+          </button>
+          <button
+            onClick={goToday}
+            className="px-3 py-2 rounded bg-gray-700 hover:bg-gray-600"
+          >
+            Today
+          </button>
+          <button
+            onClick={goNextMonth}
+            className="px-3 py-2 rounded bg-gray-700 hover:bg-gray-600"
+            aria-label="Next month"
+          >
+            →
+          </button>
+        </div>
 
-      {/* Month Grid */}
-      <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 mb-8">
-        <h2 className="text-xl font-semibold mb-4">
-          Calendar — Use arrows to change month
-        </h2>
-        <CalendarGrid
-          events={user ? events : []}
-          onSelectEvent={(event) => setSelectedGig(event.resource)}
-        />
+        <div className="text-lg font-semibold">{monthLabel}</div>
+
+        <div className="text-sm text-gray-400">
+          Click a day to view events. Click an event for details.
+        </div>
       </div>
 
-      {/* Events List */}
-      <div className="bg-gray-800 border border-gray-700 rounded-xl p-6">
-        <h2 className="text-xl font-semibold mb-4">Upcoming Gigs</h2>
+      {/* Month Grid + Day Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Month Grid */}
+        <div className="lg:col-span-2 bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
+          {/* Weekday header */}
+          <div className="grid grid-cols-7 bg-gray-900 border-b border-gray-700">
+            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
+              <div key={w} className="px-3 py-2 text-xs font-semibold text-gray-300">
+                {w}
+              </div>
+            ))}
+          </div>
 
-        {!user && (
-          <p className="text-gray-400 text-sm">Log in to see your gigs.</p>
-        )}
-        {user && events.length === 0 && (
-          <p className="text-gray-400 text-sm">
-            No gigs on your calendar yet. Add one above!
-          </p>
-        )}
+          {/* Cells */}
+          <div className="grid grid-cols-7">
+            {gridDays.map((day) => {
+              const iso = toISODate(day);
+              const inMonth = day.getMonth() === viewDate.getMonth();
+              const isToday = iso === todayISO;
+              const isSelected = iso === selectedDayISO;
 
-        <ul className="space-y-3">
-          {events.map((gig) => {
-            const dateObj =
-              gig.date?.toDate ? gig.date.toDate() : new Date(gig.date);
+              const dayEvents = eventsByDay.get(iso) || [];
+              const overflow = dayEvents.length - 2;
 
-            return (
-              <li
-                key={gig.id}
-                className="flex flex-col md:flex-row md:items-center md:justify-between bg-gray-900 rounded-lg px-4 py-3 gap-2"
-              >
+              return (
                 <button
-                  type="button"
-                  onClick={() => setSelectedGig(gig)}
-                  className="text-left"
+                  key={iso}
+                  onClick={() => setSelectedDayISO(iso)}
+                  className={[
+                    "min-h-[110px] border border-gray-700/60 p-2 text-left hover:bg-gray-900/50 transition",
+                    inMonth ? "bg-gray-800" : "bg-gray-900/40",
+                    isSelected ? "ring-2 ring-blue-500/60" : "",
+                  ].join(" ")}
                 >
-                  <div className="font-semibold">{gig.title}</div>
-                  <div className="text-sm text-gray-400">{gig.venue}</div>
-                  <div className="text-sm text-gray-400">
-                    {gig.startTime ? `${gig.startTime}–${gig.endTime}` : "09:00–10:00"}
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={[
+                        "text-xs font-semibold",
+                        inMonth ? "text-gray-200" : "text-gray-500",
+                      ].join(" ")}
+                    >
+                      {day.getDate()}
+                    </div>
+
+                    {isToday && (
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-200">
+                        Today
+                      </span>
+                    )}
+                  </div>
+
+                  {/* mini event chips */}
+                  <div className="mt-2 space-y-1">
+                    {dayEvents.slice(0, 2).map((ev) => (
+                      <div
+                        key={ev.id}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setSelectedEvent(ev);
+                        }}
+                        className={[
+                          "cursor-pointer text-[11px] px-2 py-1 rounded border truncate",
+                          typeBadgeClass(ev.type),
+                        ].join(" ")}
+                        title={`${ev.title} • ${ev.venue}`}
+                      >
+                        {ev.title}
+                      </div>
+                    ))}
+
+                    {overflow > 0 && (
+                      <div className="text-[11px] text-gray-400">
+                        +{overflow} more
+                      </div>
+                    )}
                   </div>
                 </button>
+              );
+            })}
+          </div>
+        </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="text-sm text-gray-300">
-                    {dateObj.toLocaleDateString()}
-                  </div>
-                  <button
-                    onClick={() => handleDeleteGig(gig.id)}
-                    className="text-xs bg-red-600 hover:bg-red-500 px-3 py-1 rounded font-semibold"
+        {/* Day Panel */}
+        <div className="bg-gray-800 border border-gray-700 rounded-xl p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold">
+              {selectedDayISO ? new Date(selectedDayISO).toLocaleDateString() : "Select a day"}
+            </h3>
+            {selectedDayISO && (
+              <button
+                onClick={() => setSelectedDayISO(null)}
+                className="text-sm text-gray-300 hover:text-white"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4">
+            {!selectedDayISO && (
+              <p className="text-sm text-gray-400">
+                Pick a day on the calendar to see all events.
+              </p>
+            )}
+
+            {selectedDayISO && selectedDayEvents.length === 0 && (
+              <p className="text-sm text-gray-400">No events for this day.</p>
+            )}
+
+            {selectedDayISO && selectedDayEvents.length > 0 && (
+              <ul className="space-y-3">
+                {selectedDayEvents.map((ev) => (
+                  <li
+                    key={ev.id}
+                    className="bg-gray-900 rounded-lg border border-gray-700 p-3"
                   >
-                    Delete
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    <div className="flex items-start justify-between gap-3">
+                      <div
+                        className="cursor-pointer"
+                        onClick={() => setSelectedEvent(ev)}
+                        title="Click for details"
+                      >
+                        <div className="font-semibold flex items-center gap-2">
+                          <span className="truncate">{ev.title}</span>
+                          <span
+                            className={[
+                              "text-[11px] px-2 py-0.5 rounded-full border",
+                              typeBadgeClass(ev.type),
+                            ].join(" ")}
+                          >
+                            {ev.type}
+                          </span>
+                        </div>
+                        <div className="text-sm text-gray-400 truncate">{ev.venue}</div>
+                      </div>
+
+                      <button
+                        onClick={() => handleDeleteGig(ev.id)}
+                        className="text-xs bg-red-600 hover:bg-red-500 px-3 py-1 rounded font-semibold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Details Modal */}
-      {selectedGig && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setSelectedGig(null)}
-            aria-label="Close"
-          />
-          <div className="relative w-full max-w-lg mx-4 bg-gray-900 border border-gray-700 rounded-xl p-6">
+      {/* Event Details Modal */}
+      {selectedEvent && (
+        <div
+          className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4"
+          onClick={closeModal}
+        >
+          <div
+            className="w-full max-w-lg bg-gray-900 border border-gray-700 rounded-2xl p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="text-2xl font-bold">{selectedGig.title}</h3>
-                <p className="text-gray-400">{selectedGig.venue}</p>
+                <h3 className="text-xl font-bold">{selectedEvent.title}</h3>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span
+                    className={[
+                      "text-xs px-2 py-1 rounded-full border",
+                      typeBadgeClass(selectedEvent.type),
+                    ].join(" ")}
+                  >
+                    {selectedEvent.type || "Other"}
+                  </span>
+                  <span className="text-sm text-gray-300">
+                    {selectedEvent.dateObj?.toLocaleDateString?.() || "—"}
+                  </span>
+                </div>
               </div>
+
               <button
-                type="button"
-                onClick={() => handleToggleFavorite(selectedGig)}
-                className="text-2xl leading-none"
-                title={selectedGig.isFavorite ? "Unstar" : "Star"}
+                onClick={closeModal}
+                className="text-gray-300 hover:text-white text-sm"
+                aria-label="Close"
               >
-                {selectedGig.isFavorite ? "★" : "☆"}
+                ✕
               </button>
             </div>
 
-            <div className="mt-4 space-y-2 text-gray-200">
+            <div className="mt-4 space-y-2">
               <div>
-                <span className="text-gray-400">Date: </span>
-                {selectedGig.date?.toDate
-                  ? selectedGig.date.toDate().toLocaleDateString()
-                  : new Date(selectedGig.date).toLocaleDateString()}
+                <div className="text-xs text-gray-400">Venue</div>
+                <div className="text-sm text-gray-200">{selectedEvent.venue || "—"}</div>
               </div>
+
               <div>
-                <span className="text-gray-400">Time: </span>
-                {selectedGig.startTime ?? "09:00"}–{selectedGig.endTime ?? "10:00"}
-              </div>
-              <div>
-                <span className="text-gray-400">Pay: </span>${selectedGig.pay ?? 0}
+                <div className="text-xs text-gray-400">Event ID</div>
+                <div className="text-sm text-gray-500 break-all">{selectedEvent.id}</div>
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="mt-6 flex items-center justify-end gap-3">
               <button
-                type="button"
-                onClick={() => setSelectedGig(null)}
-                className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded font-semibold"
+                onClick={closeModal}
+                className="px-4 py-2 rounded font-semibold bg-gray-700 hover:bg-gray-600"
               >
                 Close
               </button>
+
               <button
-                type="button"
-                onClick={async () => {
-                  await handleDeleteGig(selectedGig.id);
-                  setSelectedGig(null);
+                onClick={() => {
+                  handleDeleteGig(selectedEvent.id);
+                  closeModal();
                 }}
-                className="bg-red-600 hover:bg-red-500 px-4 py-2 rounded font-semibold"
+                className="px-4 py-2 rounded font-semibold bg-red-600 hover:bg-red-500"
               >
                 Delete
               </button>
