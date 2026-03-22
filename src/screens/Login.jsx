@@ -26,9 +26,11 @@ export default function Login() {
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      toast.dismiss();
       toast.success("Welcome Back", {id: toastId});
       navigate("/dashboard");
     } catch (err) {
+      toast.dismiss();
       if (err.code === "auth/invalid-credential") {
         toast.error("Invalid email or password");
       } else if (err.code === "auth/user-not-found") {
