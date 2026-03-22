@@ -113,8 +113,8 @@ export default function Profile() {
               <textarea className="w-full p-2 rounded bg-gray-700 h-24" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell your story..." />
             </div>
             <div>
-              <label className="block mb-1 text-gray-300">Social Media / Portfolio Link</label>
-              <input type="text" className="w-full p-2 rounded bg-gray-700" value={social} onChange={(e) => setSocial(e.target.value)} placeholder="Instagram or Spotify URL" />
+              <label className="block mb-1 text-gray-300">Social Media Link</label>
+              <input type="text" className="w-full p-2 rounded bg-gray-700" value={social} onChange={(e) => setSocial(e.target.value)} placeholder="Social Media URL" />
             </div>
           </div>
         )}

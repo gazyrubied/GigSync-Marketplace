@@ -2,43 +2,41 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../config/firebase";
+import toast from "react-hot-toast";
 import "./Auth.css";
-
-// Same pattern as SignUp but simpler
-// Just email + password
-// Calls Firebase signInWithEmailAndPassword instead
-// Redirects to /dashboard on success
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  // const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    // setError("");
 
     if (!email.trim() || !password.trim()) {
-      setError("Email and password are required");
+      toast.error("Email and password are required");
       return;
     }
 
     setLoading(true);
+    const toastId = toast.loading("Logging In...")
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      toast.success("Welcome Back", {id: toastId});
       navigate("/dashboard");
     } catch (err) {
       if (err.code === "auth/invalid-credential") {
-        setError("Invalid email or password");
+        toast.error("Invalid email or password");
       } else if (err.code === "auth/user-not-found") {
-        setError("No account found with this email");
+        toast.error("No account found with this email");
       } else if (err.code === "auth/wrong-password") {
-        setError("Incorrect password");
+        toast.error("Incorrect password");
       } else {
-        setError("Login failed. Please try again.");
+        toast.error("Login failed. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -51,7 +49,7 @@ export default function Login() {
         <h1 className="auth-app-title">GigSync</h1>
         <h2 className="auth-form-heading">Login</h2>
 
-        {error && <div className="error-alert">{error}</div>}
+        {/* {error && <div className="error-alert">{error}</div>} */}
 
         <form onSubmit={handleSubmit} className="form-fields">
           <div>

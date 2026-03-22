@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { db } from "../config/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore"; // Optimized imports
+import { collection, addDoc, serverTimestamp } from "firebase/firestore"; 
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import toast from "react-hot-toast"; 
 
 function CreateGig() {
   const navigate = useNavigate();
@@ -18,7 +19,7 @@ function CreateGig() {
     endTime: "10:00",
   });
 
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -26,16 +27,18 @@ function CreateGig() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
 
     if (!currentUser) {
-      setError("Please log in before posting a gig.");
+      toast.error("Please log in before posting a gig.");
       return;
     }
     if (formData.startTime >= formData.endTime) {
-      setError("End time must be after start time.");
+      toast.error("End time must be after start time.");
       return;
     }
+
+    setLoading(true); 
+    const toastId = toast.loading("Posting your gig..."); 
 
     try {
       const [y, m, d] = formData.date.split("-").map(Number);
@@ -53,8 +56,8 @@ function CreateGig() {
         endTime: formData.endTime,
         createdAt: serverTimestamp(), 
       };
+      
       const gigRef = await addDoc(collection(db, "gigs"), gigPayload);
-
 
       await addDoc(collection(db, "calendarGigs"), {
         ...gigPayload,
@@ -63,10 +66,15 @@ function CreateGig() {
         sourceGigId: gigRef.id,
       });
 
+
+      toast.success("Gig posted successfully!", { id: toastId });
       navigate("/dashboard");
+      
     } catch (error) {
       console.error("Error adding gig:", error);
-      setError("Failed to post gig. Please try again.");
+      toast.error("Failed to post gig. Please try again.", { id: toastId });
+    } finally {
+      setLoading(false); 
     }
   };
 
@@ -78,12 +86,6 @@ function CreateGig() {
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {error && (
-            <div className="text-sm text-red-400 bg-red-950/30 border border-red-900 rounded-lg p-3">
-              {error}
-            </div>
-          )}
-
           <div>
             <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
               Event Title
@@ -95,6 +97,7 @@ function CreateGig() {
               onChange={handleChange}
               className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white focus:ring-2 focus:ring-blue-500"
               required
+              disabled={loading} 
             />
           </div>
 
@@ -108,6 +111,7 @@ function CreateGig() {
               onChange={handleChange}
               className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white focus:ring-2 focus:ring-blue-500"
               required
+              disabled={loading}
             >
               <option value="" disabled>Select Genre</option>
               <option value="Acoustic">Acoustic</option>
@@ -129,6 +133,7 @@ function CreateGig() {
               onChange={handleChange}
               className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white focus:ring-2 focus:ring-blue-500"
               required
+              disabled={loading}
             />
           </div>
 
@@ -144,6 +149,7 @@ function CreateGig() {
                 onChange={handleChange}
                 className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
                 required
+                disabled={loading}
               />
             </div>
             <div>
@@ -157,6 +163,7 @@ function CreateGig() {
                 onChange={handleChange}
                 className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
                 required
+                disabled={loading}
               />
             </div>
           </div>
@@ -173,6 +180,7 @@ function CreateGig() {
                 onChange={handleChange}
                 className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
                 required
+                disabled={loading}
               />
             </div>
             <div>
@@ -185,15 +193,19 @@ function CreateGig() {
                 onChange={handleChange}
                 className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
                 required
+                disabled={loading}
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl transition-all shadow-lg transform hover:scale-[1.02]"
+            disabled={loading}
+            className={`w-full font-bold py-4 rounded-xl transition-all shadow-lg transform hover:scale-[1.02] ${
+              loading ? "bg-gray-600 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-500 text-white"
+            }`}
           >
-            Submit Gig
+            {loading ? "Processing..." : "Submit Gig"}
           </button>
         </form>
       </div>

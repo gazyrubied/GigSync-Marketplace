@@ -1,18 +1,19 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth, db } from "../config/firebase"; // Import 'db' to access Firestore
-import { doc, setDoc } from "firebase/firestore"; // Import Firestore functions
+import { auth, db } from "../config/firebase"; 
+import { doc, setDoc } from "firebase/firestore"; 
+import toast from "react-hot-toast"; 
 import "./Auth.css";
 
 export default function SignUp() {
   const [email, setEmail] = useState(""); 
   const [password, setPassword] = useState(""); 
   const [confirmPassword, setConfirmPassword] = useState(""); 
-  const [role, setRole] = useState("artist"); // New state to capture User Role
-  const [error, setError] = useState(""); 
+  const [role, setRole] = useState("artist"); 
   const [loading, setLoading] = useState(false); 
   const navigate = useNavigate();
+
 
   const validateEmail = (email) => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,16 +22,16 @@ export default function SignUp() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
 
-    // Client-side validation (Existing)
-    if (!email.trim()) { setError("Email is required"); return; }
-    if (!validateEmail(email)) { setError("Please enter a valid email address"); return; }
-    if (!password) { setError("Password is required"); return; }
-    if (password.length < 6) { setError("Password must be at least 6 characters"); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match"); return; }
+    if (!email.trim()) { toast.error("Email is required"); return; }
+    if (!validateEmail(email)) { toast.error("Please enter a valid email address"); return; }
+    if (!password) { toast.error("Password is required"); return; }
+    if (password.length < 6) { toast.error("Password must be at least 6 characters"); return; }
+    if (password !== confirmPassword) { toast.error("Passwords do not match"); return; }
 
     setLoading(true);
+    
+    const toastId = toast.loading("Creating your account...");
 
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -40,19 +41,21 @@ export default function SignUp() {
         uid: user.uid,
         email: user.email,
         role: role,
-        venueId: role === "venue" ? null : null, // placeholder for now
+        venueId: null, 
         createdAt: new Date(),
         displayName: "",
         city: "",
         state: ""
       });
 
+      toast.success("Welcome to GigSync!", { id: toastId });
       navigate("/dashboard");
+      
     } catch (err) {
       if (err.code === "auth/email-already-in-use") {
-        setError("Email already in use.");
+        toast.error("Email already in use.", { id: toastId });
       } else {
-        setError("Failed to create account. Please try again.");
+        toast.error("Failed to create account. Please try again.", { id: toastId });
       }
     } finally {
       setLoading(false);
@@ -64,8 +67,6 @@ export default function SignUp() {
       <div className="auth-card">
         <h1 className="auth-app-title">GigSync</h1>
         <h2 className="auth-form-heading">Create Account</h2>
-
-        {error && <div className="error-alert">{error}</div>}
 
         <form onSubmit={handleSubmit} className="form-fields">
           <div>
