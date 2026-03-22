@@ -12,6 +12,7 @@ import {
 import { useAuth } from "../contexts/AuthContext";
 import { normalizeCalendarGig } from "../utils/calendarUtils";
 import { useNavigate } from "react-router-dom"; 
+import toast from "react-hot-toast"; 
 
 function toDate(value) {
   if (!value) return null;
@@ -102,9 +103,9 @@ export default function GigFeed({ mode }) {
   }, [publicGigs, personalGigs]);
 
   const addToCalendar = async (gig) => {
-    if (!currentUser) return alert("Please log in first.");
+    if (!currentUser) return toast.error("Please log in first.");
     const eventDate = toDate(gig.date);
-    if (!eventDate) return alert("Invalid date.");
+    if (!eventDate) return toast.error("Invalid date.");
 
     try {
       await addDoc(collection(db, "calendarGigs"), {
@@ -119,24 +120,50 @@ export default function GigFeed({ mode }) {
         sourceGigId: gig.id,
         createdAt: new Date(),
       });
-      alert("Added to your calendar!");
+      toast.success("Added to your calendar!");
     } catch (err) {
       console.error(err);
+      toast.error("Failed to add to calendar.");
     }
   };
 
-  const handleDelete = async (item) => {
+  const handleDelete = (item) => {
     const isPersonal = item._source === "personal";
     const collectionName = isPersonal ? "calendarGigs" : "gigs";
 
-    if (!window.confirm("Do you want to delete this gig?")) return;
-
-    try {
-      await deleteDoc(doc(db, collectionName, item.id));
-      if (selectedGig?.id === item.id) setSelectedGig(null);
-    } catch (err) {
-      console.error("Error deleting:", err);
-    }
+    toast((t) => (
+      <div className="flex flex-col gap-3">
+        <span className="font-semibold text-gray-800">
+          Are you sure you want to delete this gig?
+        </span>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md font-medium transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss(t.id); 
+              const deleteToast = toast.loading("Deleting gig...");
+              
+              try {
+                await deleteDoc(doc(db, collectionName, item.id));
+                if (selectedGig?.id === item.id) setSelectedGig(null);
+                toast.success("Gig deleted successfully!", { id: deleteToast });
+              } catch (err) {
+                console.error("Error deleting:", err);
+                toast.error("Failed to delete.", { id: deleteToast });
+              }
+            }}
+            className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-md font-medium transition-colors"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    ), { duration: Infinity });
   };
 
   if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
@@ -146,7 +173,6 @@ export default function GigFeed({ mode }) {
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
         {mode === 'venue' ? ' Managed Gigs' : 'Gig Feed'}
       </h1>
-
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center mt-20 p-10 bg-gray-800/50 border-2 border-dashed border-gray-700 rounded-3xl text-center">
@@ -159,7 +185,7 @@ export default function GigFeed({ mode }) {
           
           {mode === 'venue' && (
             <button 
-              onClick={() => navigate("/CreateGig")}
+              onClick={() => navigate("/create-gig")}
               className="bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-lg transform hover:scale-105"
             >
               Post Your First Gig
