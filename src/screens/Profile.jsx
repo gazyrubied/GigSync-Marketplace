@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
-import { auth, db } from "../config/firebase"; 
+import { useEffect, useState, useRef } from "react";
+import { auth, db} from "../config/firebase"; 
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { updateEmail } from "firebase/auth";
 import { useAuth } from "../contexts/AuthContext";
+// import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 export default function Profile() {
   const { currentUser } = useAuth();
   const user = auth.currentUser;
+  const fileInputRef = useRef(null);
 
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
@@ -14,10 +16,11 @@ export default function Profile() {
   const [msg, setMsg] = useState("");
   const [bio, setBio] = useState("");
   const [instruments, setInstruments] = useState(""); 
-  const [social, setSocial] = useState("");
-  const [photo, setPhoto] = useState(""); 
+  const [social, setSocial] = useState(""); 
   const [capacity, setCapacity] = useState("");
   const [backline, setBackline] = useState(""); 
+  const [photo, setPhoto] = useState(""); 
+  const [uploading] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -39,6 +42,24 @@ export default function Profile() {
     });
   }, [user]);
 
+  const handleImageChange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 800000) { 
+    setMsg("Error: Image is too large! Please use a file under 800KB.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onloadend = () => {
+    setPhoto(reader.result); 
+    setMsg("Image processed. Hit Update Profile to save");
+  };
+
+  reader.readAsDataURL(file);
+};
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!user) return;
@@ -55,33 +76,50 @@ export default function Profile() {
         { merge: true }
       );
 
-      setMsg("Profile updated successfully!");
+      setMsg("Profile updated successfully");
     } catch (error) {
       console.error(error);
-      setMsg("Error updating profile. Try logging in again.");
+      setMsg("Error updating profile. Try logging in again");
     }
   };
 
   return (
     <div className="max-w-xl mx-auto mt-10 bg-gray-800 p-8 rounded-xl border border-gray-700 text-white shadow-2xl">
       <h1 className="text-3xl font-bold mb-6 text-center">Your Profile</h1>
-      {msg && <div className="mb-4 p-3 rounded bg-blue-600 text-white text-center font-medium animate-pulse">{msg}</div>}
+      
+      {msg && (
+        <div className={`mb-4 p-3 rounded text-white text-center font-medium ${msg.includes("Error") || msg.includes("Failed") ? "bg-red-600" : "bg-blue-600 animate-pulse"}`}>
+          {msg}
+        </div>
+      )}
 
       <form onSubmit={handleSave} className="space-y-4">
-        
-        <div className="flex flex-col items-center mb-6">
-          <img 
-            src={photo || "https://via.placeholder.com/150"} 
-            alt="Profile" 
-            className="w-32 h-32 rounded-full object-cover border-4 border-blue-500 mb-2 shadow-lg"
-          />
+                <div className="flex flex-col items-center mb-6">
+          <div 
+            className="relative cursor-pointer group"
+            onClick={() => !uploading && fileInputRef.current.click()}
+          >
+            <img 
+              src={photo || "https://via.placeholder.com/150"} 
+              alt="Profile" 
+              className={`w-32 h-32 rounded-full object-cover border-4 ${uploading ? 'border-yellow-500 animate-spin' : 'border-blue-500'} mb-2 shadow-lg transition-all group-hover:brightness-75`}
+            />
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+               <span className="text-xs font-bold bg-black/60 px-2 py-1 rounded">Edit Photo</span>
+            </div>
+          </div>
+
           <input 
-            type="text" 
-            placeholder="Profile Photo URL"
-            className="w-full p-2 rounded bg-gray-700 text-sm"
-            value={photo}
-            onChange={(e) => setPhoto(e.target.value)}
+            type="file" 
+            ref={fileInputRef}
+            className="hidden" 
+            accept="image/*"
+            onChange={handleImageChange}
           />
+          
+          <p className="text-gray-400 text-xs mt-1">
+            {uploading ? "Uploading..." : "Click image to upload"}
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -138,8 +176,12 @@ export default function Profile() {
           </div>
         )}
 
-        <button type="submit" className="w-full bg-blue-600 hover:bg-blue-500 p-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 mt-6 shadow-lg">
-          Update Profile
+        <button 
+          type="submit" 
+          disabled={uploading}
+          className={`w-full p-4 rounded-xl font-bold text-lg transition-all transform hover:scale-105 mt-6 shadow-lg ${uploading ? 'bg-gray-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-500'}`}
+        >
+          {uploading ? "Uploading Image..." : "Update Profile"}
         </button>
       </form>
     </div>
