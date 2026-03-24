@@ -27,7 +27,7 @@ function Navbar() {
               <Link to="/dashboard" className="navbar-link">Dashboard</Link>
               <Link to="/profile" className="navbar-link">Profile</Link>
               <Link to="/calendar" className="navbar-link">Calendar</Link>
-
+              
               {/* ONLY Venues see the Post Gig link */}
               {currentUser.role === 'venue' && (
                 <Link to="/create-gig" className="navbar-link">

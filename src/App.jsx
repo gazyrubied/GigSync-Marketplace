@@ -10,6 +10,7 @@ import Calendar from "./screens/Calendar";
 import ArtistDashboard from "./screens/ArtistDashboard";
 import VenueDashboard from "./screens/VenueDashboard";
 import GigDetails from "./screens/GigDetails";
+import Message from "./screens/Message";
 import MyApplications from './screens/MyApplications';
 import "./App.css";
 
@@ -26,7 +27,32 @@ function App() {
     <Router>
       <AuthProvider>
         <>
-          <Toaster position="top-center" reverseOrder={false} />  
+          <Toaster 
+            position="top-center" 
+            reverseOrder={false} 
+            toastOptions={{
+              style: {
+                borderRadius: '8px',
+                background: '#1f2937', 
+                color: '#fff',
+                border: '1px solid #374151', 
+                padding: '16px',
+                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.5)',
+              },
+              success: {
+                iconTheme: {
+                  primary: '#10b981',
+                  secondary: '#1f2937',
+                },
+              },
+              error: {
+                iconTheme: {
+                  primary: '#ef4444', 
+                  secondary: '#1f2937',
+                },
+              },
+            }}
+          />  
           
           <div className="min-h-screen w-full bg-gray-900 text-white">
             <Navbar />
@@ -42,11 +68,11 @@ function App() {
                 <Route path="/calendar" element={<Calendar />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
+                <Route path="/messages" element={<Message />} />
                 
                 <Route path="/" element={
                   <div className="text-center mt-20">
                     <h2 className="text-4xl font-bold mb-4">Welcome to GigSync</h2>
-                    <p className="text-gray-400">The premier Lexington/Columbia music network.</p>
                   </div>
                 } />
               </Routes>
