@@ -5,6 +5,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   query,
   where,
@@ -37,7 +38,11 @@ export default function GigFeed({ mode }) {
   const [publicGigs, setPublicGigs] = useState([]);
   const [personalGigs, setPersonalGigs] = useState([]);
   const [loading, setLoading] = useState(true);
+  
+  // Modal State
   const [selectedGig, setSelectedGig] = useState(null);
+  const [venueDetails, setVenueDetails] = useState(null);
+  const [loadingVenue, setLoadingVenue] = useState(false);
 
   useEffect(() => {
     const collectionName = mode === "artist-managed" ? "applications" : "gigs";
@@ -58,7 +63,7 @@ export default function GigFeed({ mode }) {
         setLoading(false);
       },
       (err) => {
-        console.error(err);
+        console.error("Error loading gigs:", err);
         setLoading(false);
       }
     );
@@ -81,7 +86,7 @@ export default function GigFeed({ mode }) {
         setPersonalGigs(list);
       },
       (err) => {
-        console.error(err);
+        console.error("Error loading personal calendar gigs:", err);
       }
     );
 
@@ -181,7 +186,7 @@ export default function GigFeed({ mode }) {
                 if (selectedGig?.id === item.id) setSelectedGig(null);
                 toast.success("Gig deleted successfully!", { id: deleteToast });
               } catch (err) {
-                console.error(err);
+                console.error("Error deleting:", err);
                 toast.error("Failed to delete.", { id: deleteToast });
               }
             }}
@@ -192,6 +197,25 @@ export default function GigFeed({ mode }) {
         </div>
       </div>
     ), { duration: Infinity });
+  };
+
+  const handleViewDetails = async (gig) => {
+    setSelectedGig(gig);
+    setVenueDetails(null); 
+
+    if (gig.venueUid) {
+      setLoadingVenue(true);
+      try {
+        const venueDoc = await getDoc(doc(db, "users", gig.venueUid));
+        if (venueDoc.exists()) {
+          setVenueDetails(venueDoc.data());
+        }
+      } catch (error) {
+        console.error("Error fetching venue details:", error);
+      } finally {
+        setLoadingVenue(false);
+      }
+    }
   };
 
   if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
@@ -258,7 +282,7 @@ export default function GigFeed({ mode }) {
                 <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-700">
                   <button 
                     className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg text-sm font-semibold" 
-                    onClick={() => setSelectedGig(gig)}
+                    onClick={() => handleViewDetails(gig)}
                   >
                     Details
                   </button>
@@ -286,11 +310,23 @@ export default function GigFeed({ mode }) {
 
       {selectedGig && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-fadeIn">
-          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 max-w-lg w-full shadow-2xl text-white">
+          <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 max-w-lg w-full shadow-2xl text-white max-h-[90vh] overflow-y-auto">
             <h2 className="text-3xl font-bold text-blue-400 mb-2">{selectedGig.title}</h2>
-            <p className="text-gray-400 mb-6">{selectedGig.venue} • ${selectedGig.pay}</p>
             
-            <div className="space-y-4 text-gray-300 mb-8 border-y border-gray-700 py-6">
+            <div className="flex items-center gap-3 mb-6">
+              <p className="text-gray-400">{selectedGig.venue} • ${selectedGig.pay}</p>
+              <button 
+                onClick={() => {
+                  setSelectedGig(null);
+                  navigate(`/venue/${selectedGig.venueUid}`); 
+                }}
+                className="bg-gray-700 hover:bg-gray-600 text-xs text-white px-3 py-1 rounded-full font-bold transition"
+              >
+                View Venue Profile
+              </button>
+            </div>
+            
+            <div className="space-y-4 text-gray-300 mb-6 border-t border-gray-700 pt-6">
               <div className="grid grid-cols-2 gap-4">
                 <p><span className="text-gray-500 font-bold uppercase text-xs block">Date</span> {formatDate(toDate(selectedGig.date))}</p>
                 <p><span className="text-gray-500 font-bold uppercase text-xs block">Time</span> {formatTimeRange(selectedGig)}</p>
@@ -299,6 +335,34 @@ export default function GigFeed({ mode }) {
                 <span className="text-gray-500 font-bold uppercase text-xs block">Looking for</span> 
                 {selectedGig.targetGenre || "Any genre / Open to all"}
               </p>
+            </div>
+
+            <div className="mb-8 border-t border-gray-700 pt-6">
+              <h3 className="text-blue-400 font-bold uppercase tracking-wider text-xs mb-4">Venue Specs & Logistics</h3>
+              
+              {loadingVenue ? (
+                <p className="text-gray-500 text-sm animate-pulse">Loading venue specs...</p>
+              ) : venueDetails ? (
+                <div className="space-y-3 text-sm text-gray-300 bg-gray-900/50 p-4 rounded-lg">
+                  {venueDetails.capacity && (
+                    <p><span className="text-gray-500 font-bold mr-2">CAPACITY:</span> {venueDetails.capacity}</p>
+                  )}
+                  {venueDetails.paSystem && (
+                    <p><span className="text-gray-500 font-bold mr-2">PA SYSTEM:</span> {venueDetails.paSystem}</p>
+                  )}
+                  {venueDetails.backline && (
+                    <p><span className="text-gray-500 font-bold mr-2">BACKLINE:</span> {venueDetails.backline}</p>
+                  )}
+                  {venueDetails.loadIn && (
+                    <p><span className="text-gray-500 font-bold mr-2">LOAD-IN:</span> {venueDetails.loadIn}</p>
+                  )}
+                  {!venueDetails.capacity && !venueDetails.paSystem && !venueDetails.backline && !venueDetails.loadIn && (
+                    <p className="text-gray-500 italic">No technical specifications provided by this venue.</p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-gray-500 text-sm italic">Venue details unavailable.</p>
+              )}
             </div>
 
             <div className="flex gap-3">
