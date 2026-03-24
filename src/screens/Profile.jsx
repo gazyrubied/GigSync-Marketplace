@@ -19,7 +19,9 @@ export default function Profile() {
   const [social, setSocial] = useState(""); 
   const [capacity, setCapacity] = useState("");
   const [backline, setBackline] = useState(""); 
-  const [photo, setPhoto] = useState(""); 
+  const [photo, setPhoto] = useState("");
+  const [paSystem, setPaSystem] = useState(""); 
+  const [loadIn, setLoadIn] = useState("");      
   const [uploading] = useState(false);
 
   useEffect(() => {
@@ -38,6 +40,8 @@ export default function Profile() {
         setPhoto(data.photo || "");
         setCapacity(data.capacity || "");
         setBackline(data.backline || ""); 
+        setPaSystem(data.paSystem || "");
+        setLoadIn(data.loadIn || "");
       }
     });
   }, [user]);
@@ -72,7 +76,7 @@ export default function Profile() {
 
       await setDoc(
         doc(db, "users", user.uid),
-        { city, state, bio, instruments, social, photo, capacity, backline },
+        { city, state, bio, instruments, social, photo, capacity, backline, paSystem,loadIn },
         { merge: true }
       );
 
@@ -159,18 +163,36 @@ export default function Profile() {
 
         {currentUser?.role === 'venue' && (
           <div className="space-y-4 border-t border-gray-700 pt-6 mt-6">
-            <h2 className="text-xl font-bold text-blue-500">Venue Spec</h2>
-            <div>
-              <label className="block mb-1 text-gray-300">Max Capacity</label>
-              <input type="number" className="w-full p-2 rounded bg-gray-700" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="e.g. 250" />
+            <h2 className="text-xl font-bold text-blue-500">Venue Specs & Logistics</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block mb-1 text-gray-300 text-sm">Max Capacity</label>
+                <input type="number" className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="e.g. 250" />
+              </div>
+              <div>
+                <label className="block mb-1 text-gray-300 text-sm">PA System</label>
+                <input type="text" className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" value={paSystem} onChange={(e) => setPaSystem(e.target.value)} placeholder="e.g. In-house PA, 16ch mixer" />
+              </div>
             </div>
+
             <div>
-              <label className="block mb-1 text-gray-300">Available Equipment</label>
+              <label className="block mb-1 text-gray-300 text-sm">Available Backline</label>
               <textarea 
-                className="w-full p-2 rounded bg-gray-700 h-24" 
+                className="w-full p-2 rounded bg-gray-700 h-16 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
                 value={backline} 
                 onChange={(e) => setBackline(e.target.value)} 
-                placeholder="List available gear ..." 
+                placeholder="e.g. Drum kit (bring cymbals/snare), Bass Amp provided..." 
+              />
+            </div>
+
+            <div>
+              <label className="block mb-1 text-gray-300 text-sm">Load-in Instructions</label>
+              <textarea 
+                className="w-full p-2 rounded bg-gray-700 h-16 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
+                value={loadIn} 
+                onChange={(e) => setLoadIn(e.target.value)} 
+                placeholder="e.g. Load in through the alley door behind the kitchen. Arrive 2 hours prior to set." 
               />
             </div>
           </div>
