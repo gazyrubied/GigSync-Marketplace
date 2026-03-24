@@ -10,6 +10,7 @@ import Calendar from "./screens/Calendar";
 import ArtistDashboard from "./screens/ArtistDashboard";
 import VenueDashboard from "./screens/VenueDashboard";
 import GigDetails from "./screens/GigDetails";
+import MyApplications from './screens/MyApplications';
 import "./App.css";
 
 function DashboardSelector() {
@@ -35,12 +36,14 @@ function App() {
                 <Route path="/post-gig" element={<CreateGig />} /> 
                 
                 <Route path="/dashboard" element={<DashboardSelector />} /> 
+                <Route path="/my-applications" element={<MyApplications />} />
                 <Route path="/gigs/:gigId" element={<GigDetails />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/calendar" element={<Calendar />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
-                                <Route path="/" element={
+                
+                <Route path="/" element={
                   <div className="text-center mt-20">
                     <h2 className="text-4xl font-bold mb-4">Welcome to GigSync</h2>
                     <p className="text-gray-400">The premier Lexington/Columbia music network.</p>

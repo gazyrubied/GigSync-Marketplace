@@ -39,16 +39,18 @@ export default function GigFeed({ mode }) {
   const [loading, setLoading] = useState(true);
   const [selectedGig, setSelectedGig] = useState(null);
 
-
   useEffect(() => {
-    const gigsRef = collection(db, "gigs");
+    const collectionName = mode === "artist-managed" ? "applications" : "gigs";
+    const gigsRef = collection(db, collectionName);
     let q = gigsRef;
 
     if (mode === "venue" && currentUser) {
       q = query(gigsRef, where("venueUid", "==", currentUser.uid));
+    } else if (mode === "artist-managed" && currentUser) {
+      q = query(gigsRef, where("artistId", "==", currentUser.uid));
     }
 
-    const unsubPublic = onSnapshot(
+    const unsub = onSnapshot(
       q,
       (snapshot) => {
         const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -56,12 +58,12 @@ export default function GigFeed({ mode }) {
         setLoading(false);
       },
       (err) => {
-        console.error("Error loading gigs:", err);
+        console.error(err);
         setLoading(false);
       }
     );
 
-    return () => unsubPublic();
+    return () => unsub();
   }, [currentUser, mode]);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function GigFeed({ mode }) {
         setPersonalGigs(list);
       },
       (err) => {
-        console.error("Error loading personal calendar gigs:", err);
+        console.error(err);
       }
     );
 
@@ -127,9 +129,35 @@ export default function GigFeed({ mode }) {
     }
   };
 
+  const handleApply = async (gig) => {
+    if (!currentUser) return toast.error("Please log in to apply");
+    
+    try {
+      const loadingToast = toast.loading("Sending application");
+      await addDoc(collection(db, "applications"), {
+        gigId: gig.id,
+        venueId: gig.venueUid || "", 
+        artistId: currentUser.uid,
+        artistName: currentUser.displayName || "Artist",
+        status: "pending", 
+        appliedAt: new Date(),
+        gigTitle: gig.title,
+        date: gig.date,
+        venue: gig.venue,
+        pay: gig.pay,
+        startTime: gig.startTime,
+        endTime: gig.endTime
+      });
+      toast.success("Application sent!", { id: loadingToast });
+      setSelectedGig(null); 
+    } catch (err) {
+      toast.error("Failed to send application");
+    }
+  };
+
   const handleDelete = (item) => {
     const isPersonal = item._source === "personal";
-    const collectionName = isPersonal ? "calendarGigs" : "gigs";
+    const collectionName = isPersonal ? "calendarGigs" : (mode === "artist-managed" ? "applications" : "gigs");
 
     toast((t) => (
       <div className="flex flex-col gap-3">
@@ -153,7 +181,7 @@ export default function GigFeed({ mode }) {
                 if (selectedGig?.id === item.id) setSelectedGig(null);
                 toast.success("Gig deleted successfully!", { id: deleteToast });
               } catch (err) {
-                console.error("Error deleting:", err);
+                console.error(err);
                 toast.error("Failed to delete.", { id: deleteToast });
               }
             }}
@@ -171,7 +199,7 @@ export default function GigFeed({ mode }) {
   return (
     <div className="max-w-6xl mx-auto mt-10 p-4">
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
-        {mode === 'venue' ? ' Managed Gigs' : 'Gig Feed'}
+        {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
       </h1>
 
       {items.length === 0 ? (
@@ -180,6 +208,8 @@ export default function GigFeed({ mode }) {
           <p className="text-gray-400 max-w-sm mb-8">
             {mode === 'venue' 
               ? "You haven't posted any gigs yet"
+              : mode === 'artist-managed'
+              ? "You haven't applied to any gigs yet"
               : "There are no gigs available right now. Check back later for new opportunities!"}
           </p>
           
@@ -202,9 +232,19 @@ export default function GigFeed({ mode }) {
               <div key={`${gig._source}-${gig.id}`} className="bg-gray-800 p-6 rounded-xl border border-gray-700 hover:border-blue-500 transition shadow-lg flex flex-col justify-between">
                 <div>
                   <div className="flex justify-between items-start mb-4">
-                    <h2 className="text-xl font-bold text-blue-400 truncate">
-                      {isPersonal && gig.isFavorite ? "★ " : ""}{gig.title}
-                    </h2>
+                    <div className="flex flex-col">
+                      <h2 className="text-xl font-bold text-blue-400 truncate">
+                        {isPersonal && gig.isFavorite ? "★ " : ""}{gig.title}
+                      </h2>
+                      {mode === 'artist-managed' && (
+                        <span className={`w-fit mt-1 text-[10px] uppercase font-black px-2 py-0.5 rounded-md ${
+                          gig.status === 'confirmed' ? 'bg-green-600 text-white' : 
+                          gig.status === 'declined' ? 'bg-red-600 text-white' : 'bg-yellow-500 text-black'
+                        }`}>
+                          {gig.status || 'pending'}
+                        </span>
+                      )}
+                    </div>
                     <span className="bg-gray-700 text-gray-200 text-xs font-bold px-2 py-1 rounded-full">${gig.pay}</span>
                   </div>
 
@@ -229,7 +269,7 @@ export default function GigFeed({ mode }) {
                     </button>
                   )}
 
-                  {(isPersonal || (mode === 'venue' && currentUser?.uid === gig.venueUid)) && (
+                  {(isPersonal || (mode === 'venue' && currentUser?.uid === gig.venueUid) || mode === 'artist-managed') && (
                     <button 
                       onClick={() => handleDelete(gig)} 
                       className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
@@ -264,12 +304,15 @@ export default function GigFeed({ mode }) {
             <div className="flex gap-3">
               <button 
                 onClick={() => setSelectedGig(null)}
-                className="flex-1 bg-gray-700 hover:bg-gray-600 py-3 rounded-xl font-bold transition text-sm"
+                className="flex-1 bg-gray-700 hover:bg-gray-600 py-3 rounded-xl font-bold transition text-sm text-white"
               >
                 Close
               </button>
               {mode === 'artist' && (
-                <button className="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition text-sm">
+                <button 
+                  onClick={() => handleApply(selectedGig)}
+                  className="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition text-sm text-white"
+                >
                   Apply Now
                 </button>
               )}

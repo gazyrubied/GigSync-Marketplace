@@ -34,6 +34,11 @@ function Navbar() {
                   Post Gig
                 </Link>
               )}
+              {currentUser?.role === 'artist' && (
+              <Link to="/my-applications" className="hover:text-blue-400 transition">
+              My Applications
+            </Link>
+)}
 
               <span className="navbar-user-email">{currentUser.email}</span>
               <button onClick={handleLogout} className="navbar-logout-button">
