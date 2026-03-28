@@ -36,7 +36,7 @@ function Navbar() {
               )}
               {currentUser?.role === 'artist' && (
               <Link to="/my-applications" className="hover:text-blue-400 transition">
-              My Applications
+              My Gigs
             </Link>
 )}
 

@@ -38,7 +38,8 @@ export default function GigFeed({ mode }) {
   const [publicGigs, setPublicGigs] = useState([]);
   const [personalGigs, setPersonalGigs] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+  const [sortBy, setSortBy] = useState("date");
+
   // Modal State
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
@@ -98,14 +99,18 @@ export default function GigFeed({ mode }) {
     const personal = personalGigs.map((g) => ({ ...g, _source: "personal" }));
 
     const combined = [...pub, ...personal];
-    combined.sort((a, b) => {
-      const aDate = toDate(a.date) ?? new Date(0);
-      const bDate = toDate(b.date) ?? new Date(0);
-      if (aDate - bDate !== 0) return aDate - bDate;
-      const aTime = a.startTime ?? "00:00";
-      const bTime = b.startTime ?? "00:00";
-      return aTime.localeCompare(bTime);
-    });
+   combined.sort((a, b) => {
+  if (sortBy === "pay") {
+    return Number(b.pay || 0) - Number(a.pay || 0);
+  } else {
+    const aDate = toDate(a.date) ?? new Date(0);
+    const bDate = toDate(b.date) ?? new Date(0);
+    if (aDate - bDate !== 0) return aDate - bDate; 
+    const aTime = a.startTime ?? "00:00";
+    const bTime = b.startTime ?? "00:00";
+    return aTime.localeCompare(bTime);
+  }
+});
     return combined;
   }, [publicGigs, personalGigs]);
 
@@ -225,6 +230,24 @@ export default function GigFeed({ mode }) {
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
         {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
       </h1>
+
+    <div className="flex items-center justify-end gap-4 mb-6 text-sm">
+    <span className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Sort By:</span>
+    <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-700 shadow-inner">
+    <button 
+      onClick={() => setSortBy("date")}
+      className={`px-4 py-1.5 rounded-md font-semibold transition ${sortBy === 'date' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+      >
+      Date
+      </button>
+      <button 
+      onClick={() => setSortBy("pay")}
+      className={`px-4 py-1.5 rounded-md font-semibold transition ${sortBy === 'pay' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
+       >
+       Pay
+    </button>
+    </div>
+    </div>
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center mt-20 p-10 bg-gray-800/50 border-2 border-dashed border-gray-700 rounded-3xl text-center">
