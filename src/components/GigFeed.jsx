@@ -32,6 +32,35 @@ function formatTimeRange(item) {
   return `${start}–${end}`;
 }
 
+function startOfDay(d) {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  return x;
+}
+
+function endOfDay(d) {
+  const x = new Date(d);
+  x.setHours(23, 59, 59, 999);
+  return x;
+}
+
+function addDays(d, n) {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+
+/** Gig date must fall within [today, today + days] inclusive of end day */
+function gigInDateRange(gigDate, preset) {
+  if (preset === "any") return true;
+  const gd = gigDate;
+  if (!gd) return false;
+  const start = startOfDay(new Date());
+  const days = Number(preset);
+  const rangeEnd = endOfDay(addDays(start, days));
+  return gd >= start && gd <= rangeEnd;
+}
+
 export default function GigFeed({ mode }) {
   const { currentUser } = useAuth();
   const navigate = useNavigate(); 
@@ -39,6 +68,11 @@ export default function GigFeed({ mode }) {
   const [personalGigs, setPersonalGigs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("date");
+  /** Pay: min/max in dollars; max empty string = no upper limit */
+  const [minPay, setMinPay] = useState(0);
+  const [maxPay, setMaxPay] = useState("");
+  /** Date: any | 7 | 30 | 90 (days from today) */
+  const [dateRange, setDateRange] = useState("any");
 
   // Modal State
   const [selectedGig, setSelectedGig] = useState(null);
@@ -98,21 +132,39 @@ export default function GigFeed({ mode }) {
     const pub = publicGigs.map((g) => ({ ...g, _source: "public" }));
     const personal = personalGigs.map((g) => ({ ...g, _source: "personal" }));
 
-    const combined = [...pub, ...personal];
-   combined.sort((a, b) => {
-  if (sortBy === "pay") {
-    return Number(b.pay || 0) - Number(a.pay || 0);
-  } else {
-    const aDate = toDate(a.date) ?? new Date(0);
-    const bDate = toDate(b.date) ?? new Date(0);
-    if (aDate - bDate !== 0) return aDate - bDate; 
-    const aTime = a.startTime ?? "00:00";
-    const bTime = b.startTime ?? "00:00";
-    return aTime.localeCompare(bTime);
-  }
-});
+    let combined = [...pub, ...personal];
+
+    combined = combined.filter((g) => {
+      const pay = Number(g.pay ?? 0);
+      if (minPay > 0 && pay < minPay) return false;
+      if (maxPay !== "" && !Number.isNaN(Number(maxPay)) && pay > Number(maxPay)) {
+        return false;
+      }
+
+      const gd = toDate(g.date);
+      if (!gd) return false;
+      return gigInDateRange(gd, dateRange);
+    });
+
+    combined.sort((a, b) => {
+      if (sortBy === "pay") {
+        return Number(b.pay || 0) - Number(a.pay || 0);
+      }
+      const aDate = toDate(a.date) ?? new Date(0);
+      const bDate = toDate(b.date) ?? new Date(0);
+      if (aDate - bDate !== 0) return aDate - bDate;
+      const aTime = a.startTime ?? "00:00";
+      const bTime = b.startTime ?? "00:00";
+      return aTime.localeCompare(bTime);
+    });
+
     return combined;
-  }, [publicGigs, personalGigs]);
+  }, [publicGigs, personalGigs, minPay, maxPay, dateRange, sortBy]);
+
+  const hasGigsBeforeFilter = useMemo(
+    () => publicGigs.length + personalGigs.length > 0,
+    [publicGigs, personalGigs]
+  );
 
   const addToCalendar = async (gig) => {
     if (!currentUser) return toast.error("Please log in first.");
@@ -231,6 +283,135 @@ export default function GigFeed({ mode }) {
         {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
       </h1>
 
+      <div className="mb-8 rounded-xl border border-gray-700 bg-gray-800/80 p-4 shadow-lg md:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-400">
+            Filter gigs
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              setMinPay(0);
+              setMaxPay("");
+              setDateRange("any");
+            }}
+            className="text-xs font-semibold text-blue-400 hover:text-blue-300"
+          >
+            Clear filters
+          </button>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-gray-400">
+              Minimum pay ($)
+            </label>
+            <select
+              value={minPay}
+              onChange={(e) => setMinPay(Number(e.target.value))}
+              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value={0}>Any minimum</option>
+              <option value={25}>$25+</option>
+              <option value={50}>$50+</option>
+              <option value={100}>$100+</option>
+              <option value={150}>$150+</option>
+              <option value={200}>$200+</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-gray-400">
+              Maximum pay ($)
+            </label>
+            <select
+              value={maxPay}
+              onChange={(e) => setMaxPay(e.target.value)}
+              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="">No limit</option>
+              <option value={50}>Up to $50</option>
+              <option value={100}>Up to $100</option>
+              <option value={150}>Up to $150</option>
+              <option value={200}>Up to $200</option>
+              <option value={500}>Up to $500</option>
+            </select>
+          </div>
+
+          <div className="md:col-span-2 lg:col-span-2">
+            <label className="mb-1 block text-xs font-semibold text-gray-400">
+              Gig date
+            </label>
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="any">Any date</option>
+              <option value="7">Next 7 days</option>
+              <option value="30">Next 30 days</option>
+              <option value="90">Next 90 days</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-700 pt-4">
+          <span className="mr-2 self-center text-[10px] font-bold uppercase text-gray-500">
+            Quick pay
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setMinPay(0);
+              setMaxPay("100");
+            }}
+            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
+          >
+            $100 or less
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMinPay(50);
+              setMaxPay("100");
+            }}
+            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
+          >
+            $50 – $100
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMinPay(100);
+              setMaxPay("");
+            }}
+            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
+          >
+            $100+
+          </button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="mr-2 self-center text-[10px] font-bold uppercase text-gray-500">
+            Quick date
+          </span>
+          <button
+            type="button"
+            onClick={() => setDateRange("30")}
+            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
+          >
+            Next 30 days
+          </button>
+          <button
+            type="button"
+            onClick={() => setDateRange("7")}
+            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
+          >
+            Next 7 days
+          </button>
+        </div>
+      </div>
+
     <div className="flex items-center justify-end gap-4 mb-6 text-sm">
     <span className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Sort By:</span>
     <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-700 shadow-inner">
@@ -251,14 +432,32 @@ export default function GigFeed({ mode }) {
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center mt-20 p-10 bg-gray-800/50 border-2 border-dashed border-gray-700 rounded-3xl text-center">
-          <h2 className="text-2xl font-bold text-white mb-2">No Gigs Found</h2>
+          <h2 className="text-2xl font-bold text-white mb-2">
+            {hasGigsBeforeFilter ? "No matching gigs" : "No Gigs Found"}
+          </h2>
           <p className="text-gray-400 max-w-sm mb-8">
-            {mode === 'venue' 
-              ? "You haven't posted any gigs yet"
-              : mode === 'artist-managed'
-              ? "You haven't applied to any gigs yet"
-              : "There are no gigs available right now. Check back later for new opportunities!"}
+            {hasGigsBeforeFilter
+              ? "Try widening your pay range or date window, or clear filters to see all gigs."
+              : mode === "venue"
+                ? "You haven't posted any gigs yet"
+                : mode === "artist-managed"
+                  ? "You haven't applied to any gigs yet"
+                  : "There are no gigs available right now. Check back later for new opportunities!"}
           </p>
+
+          {hasGigsBeforeFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setMinPay(0);
+                setMaxPay("");
+                setDateRange("any");
+              }}
+              className="mb-8 rounded-lg bg-blue-600 px-6 py-2 text-sm font-semibold text-white hover:bg-blue-500"
+            >
+              Clear filters
+            </button>
+          )}
           
           {mode === 'venue' && (
             <button 
