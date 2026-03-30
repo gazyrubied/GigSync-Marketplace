@@ -23,12 +23,12 @@ export default function ArtistDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
         
         <div className="bg-gray-800/30 border border-gray-700 p-6 rounded-lg hover:border-gray-500 transition-colors">
-          <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-2">Applications</h3>
+          <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-2">Gigs</h3>
           <button 
             onClick={() => navigate('/my-applications')}
             className="text-blue-500 hover:text-blue-400 text-sm font-bold flex items-center gap-1"
           >
-            Open My Applications <span>&rarr;</span>
+            Open My Gigs <span>&rarr;</span>
           </button>
         </div>
 

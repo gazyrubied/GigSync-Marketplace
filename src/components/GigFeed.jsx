@@ -8,7 +8,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
   query,
   where,
@@ -173,6 +172,21 @@ export default function GigFeed({ mode }) {
 
     return combined;
   }, [publicGigs, personalGigs, minPay, maxPay, dateRange, sortBy]);
+
+const stats = useMemo(() => {
+  const acceptedGigs = items.filter(g => g.status?.toLowerCase() === 'accepted');
+  
+  const earned = acceptedGigs.reduce((sum, g) => sum + Number(g.pay || 0), 0);
+  const average = acceptedGigs.length > 0 ? (earned / acceptedGigs.length).toFixed(0) : 0;
+
+  return { 
+    earned, 
+    average, 
+    acceptedCount: acceptedGigs.length,
+    potential: items.filter(g => g.status?.toLowerCase() === 'pending')
+                    .reduce((sum, g) => sum + Number(g.pay || 0), 0)
+  };
+}, [items]);
 
   const hasGigsBeforeFilter = useMemo(
     () => publicGigs.length + personalGigs.length > 0,
@@ -345,153 +359,116 @@ const seedGigs = async (count = 10) => {
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
         {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
       </h1>
+{mode === 'artist-managed' && (
+  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
+      <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Total Earned</p>
+      <h2 className="text-3xl font-bold text-white mt-1">${stats.earned.toLocaleString()}</h2>
+    </div>
 
-      <div className="mb-8 rounded-xl border border-gray-700 bg-gray-800/80 p-4 shadow-lg md:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-gray-400">
-            Filter gigs
-          </h2>
-          <button
-            type="button"
-            onClick={() => {
-              setMinPay(0);
-              setMaxPay("");
-              setDateRange("any");
-            }}
-            className="text-xs font-semibold text-blue-400 hover:text-blue-300"
-          >
-            Clear filters
-          </button>
-        </div>
+    <div className="p-5 bg-blue-900/10 border border-blue-500/30 rounded-2xl shadow-sm">
+      <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest">Avg Pay Per Gig</p>
+      <h2 className="text-3xl font-bold text-white mt-1">${stats.average}</h2>
+      <p className="text-gray-500 text-xs mt-1 italic">Across {stats.acceptedCount} gigs</p>
+    </div>
+    
+    <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
+      <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest">Potential Pay</p>
+      <h2 className="text-3xl font-bold text-white mt-1">${stats.potential.toLocaleString()}</h2>
+    </div>
+  </div>
+)}
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-gray-400">
-              Minimum pay ($)
-            </label>
-            <select
-              value={minPay}
-              onChange={(e) => setMinPay(Number(e.target.value))}
-              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value={0}>Any minimum</option>
-              <option value={25}>$25+</option>
-              <option value={50}>$50+</option>
-              <option value={100}>$100+</option>
-              <option value={150}>$150+</option>
-              <option value={200}>$200+</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-gray-400">
-              Maximum pay ($)
-            </label>
-            <select
-              value={maxPay}
-              onChange={(e) => setMaxPay(e.target.value)}
-              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">No limit</option>
-              <option value={50}>Up to $50</option>
-              <option value={100}>Up to $100</option>
-              <option value={150}>Up to $150</option>
-              <option value={200}>Up to $200</option>
-              <option value={500}>Up to $500</option>
-            </select>
-          </div>
-
-          <div className="md:col-span-2 lg:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-gray-400">
-              Gig date
-            </label>
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="any">Any date</option>
-              <option value="7">Next 7 days</option>
-              <option value="30">Next 30 days</option>
-              <option value="90">Next 90 days</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-700 pt-4">
-          <span className="mr-2 self-center text-[10px] font-bold uppercase text-gray-500">
-            Quick pay
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setMinPay(0);
-              setMaxPay("100");
-            }}
-            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
-          >
-            $100 or less
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMinPay(50);
-              setMaxPay("100");
-            }}
-            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
-          >
-            $50 – $100
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMinPay(100);
-              setMaxPay("");
-            }}
-            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
-          >
-            $100+
-          </button>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          <span className="mr-2 self-center text-[10px] font-bold uppercase text-gray-500">
-            Quick date
-          </span>
-          <button
-            type="button"
-            onClick={() => setDateRange("30")}
-            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
-          >
-            Next 30 days
-          </button>
-          <button
-            type="button"
-            onClick={() => setDateRange("7")}
-            className="rounded-full border border-gray-600 bg-gray-900 px-3 py-1 text-xs font-medium text-gray-200 hover:border-blue-500 hover:text-white"
-          >
-            Next 7 days
-          </button>
-        </div>
-      </div>
-
-    <div className="flex items-center justify-end gap-4 mb-6 text-sm">
-    <span className="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Sort By:</span>
-    <div className="flex bg-gray-800 rounded-lg p-1 border border-gray-700 shadow-inner">
-    <button 
-      onClick={() => setSortBy("date")}
-      className={`px-4 py-1.5 rounded-md font-semibold transition ${sortBy === 'date' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
-      >
-      Date
-      </button>
-      <button 
-      onClick={() => setSortBy("pay")}
-      className={`px-4 py-1.5 rounded-md font-semibold transition ${sortBy === 'pay' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}
-       >
-       Pay
+<div className="mb-10 p-6 rounded-3xl bg-gray-900/40 border border-white/10 backdrop-blur-md shadow-2xl">
+  <div className="flex items-center justify-between mb-6">
+    <div className="flex items-center gap-3">
+      <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+      <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400">Search Filters</h2>
+    </div>
+    <button
+      onClick={() => { setMinPay(0); setMaxPay(""); setDateRange("any"); }}
+      className="text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-red-400 transition-colors"
+    >
+      Reset All
     </button>
+  </div>
+
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Min Pay</label>
+      <select
+        value={minPay}
+        onChange={(e) => setMinPay(Number(e.target.value))}
+        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+      >
+        <option value={0}>Any Amount</option>
+        {[50, 100, 200, 500].map(val => <option key={val} value={val}>${val}+</option>)}
+      </select>
     </div>
+
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Max Pay</label>
+      <select
+        value={maxPay}
+        onChange={(e) => setMaxPay(e.target.value)}
+        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+      >
+        <option value="">No Limit</option>
+        {[100, 200, 500, 1000].map(val => <option key={val} value={val}>Up to ${val}</option>)}
+      </select>
     </div>
+
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Timeframe</label>
+      <select
+        value={dateRange}
+        onChange={(e) => setDateRange(e.target.value)}
+        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+      >
+        <option value="any">Any Time</option>
+        <option value="7">Next 7 Days</option>
+        <option value="30">Next 30 Days</option>
+      </select>
+    </div>
+
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1 text-center block">Sort Results</label>
+      <div className="flex bg-black/40 p-1 rounded-xl border border-white/5 h-[42px]">
+        <button 
+          onClick={() => setSortBy("date")}
+          className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'date' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+        >
+          Date
+        </button>
+        <button 
+          onClick={() => setSortBy("pay")}
+          className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'pay' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+        >
+          Pay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-white/5">
+    <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Shortcuts:</span>
+    
+    <div className="flex gap-2">
+      <button
+        onClick={() => { setMinPay(100); setMaxPay(""); }}
+        className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all ${minPay === 100 ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-transparent border-white/10 text-gray-500 hover:border-white/30'}`}
+      >
+        $100+ GIGS
+      </button>
+      <button
+        onClick={() => setDateRange("7")}
+        className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all ${dateRange === '7' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-transparent border-white/10 text-gray-500 hover:border-white/30'}`}
+      >
+        This Week
+      </button>
+    </div>
+  </div>
+</div>
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center mt-20 p-10 bg-gray-800/50 border-2 border-dashed border-gray-700 rounded-3xl text-center">
