@@ -32,7 +32,17 @@ function formatDate(d) {
 function formatTimeRange(item) {
   const start = item.startTime ?? "09:00";
   const end = item.endTime ?? "10:00";
-  return `${start}–${end}`;
+
+  const dummyDate = new Date();
+
+  try {
+    const startTimeParsed = parse(start, 'HH:mm', dummyDate);
+    const endTimeParsed = parse(end, 'HH:mm', dummyDate);
+    return `${format(startTimeParsed, 'h:mm a')} – ${format(endTimeParsed, 'h:mm a')}`;
+  } catch (e) {
+    console.error("Time formatting error:", e);
+    return `${start} – ${end}`; 
+  }
 }
 
 function startOfDay(d) {
@@ -320,15 +330,12 @@ const seedGigs = async (count = 10) => {
     <div className="max-w-6xl mx-auto mt-10 p-4">
 <div className="mb-8 p-4 bg-red-900/10 border border-red-500/30 rounded-2xl flex items-center justify-between">
   <div className="flex flex-col">
-    <span className="text-red-400 text-[10px] font-black uppercase tracking-widest">Developer Tools</span>
-    <p className="text-gray-500 text-xs mt-1">Populate Firestore with realistic test data</p>
+
   </div>
   
   <button 
     onClick={() => seedGigs(10)} 
-    className="bg-red-600 hover:bg-red-500 text-white text-xs font-bold py-2 px-6 rounded-xl transition shadow-lg"
   >
-    Seed 10 Gigs
   </button>
 </div>
 
