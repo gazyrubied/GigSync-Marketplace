@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { db } from "../config/firebase";
+import { faker } from "@faker-js/faker";
+import { format, parse } from 'date-fns';
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   where,
@@ -29,8 +32,20 @@ function formatDate(d) {
 function formatTimeRange(item) {
   const start = item.startTime ?? "09:00";
   const end = item.endTime ?? "10:00";
-  return `${start}–${end}`;
+
+  const dummyDate = new Date();
+
+  const startTimeParsed = parse(start, 'HH:mm', dummyDate);
+  const endTimeParsed = parse(end, 'HH:mm', dummyDate);
+
+  return `${format(startTimeParsed, 'h:mm a')} – ${format(endTimeParsed, 'h:mm a')}`;
 }
+
+// function formatTimeRange(item) {
+//   const start = item.startTime ?? "09:00";
+//   const end = item.endTime ?? "10:00";
+//   return `${start}–${end}`;
+// }
 
 export default function GigFeed({ mode }) {
   const { currentUser } = useAuth();
@@ -223,10 +238,63 @@ export default function GigFeed({ mode }) {
     }
   };
 
+const seedGigs = async (count = 10) => {
+  // 1. Double-check this matches the DOCUMENT ID in the first column of Firestore
+  const TARGET_UID = "1RNsDeNz7nPWWAoW5kiGBMFiYKl1"; 
+
+  const seedToast = toast.loading(`Generating ${count} professional gigs...`);
+  const genres = ["Rock", "Jazz", "Hip Hop", "Acoustic", "Metal", "Indie", "EDM"];
+  const eventTypes = ["Showcase", "Live", "Festival", "Night", "Performance"];
+
+  try {
+    for (let i = 0; i < count; i++) {
+      // 2. These variables refresh every time the loop runs
+      const randomGenre = faker.helpers.arrayElement(genres);
+      const randomType = faker.helpers.arrayElement(eventTypes);
+      const randomAdj = faker.commerce.productAdjective();
+
+      await addDoc(collection(db, "gigs"), {
+        // Example output: "Rock Showcase: Incredible Performance"
+        title: `${randomGenre} ${randomType}: ${randomAdj} Set`,
+        venue: "Venue Beta", 
+        venueUid: TARGET_UID, 
+        pay: faker.number.int({ min: 100, max: 800 }),
+        date: faker.date.future(),
+        startTime: "20:00",
+        endTime: "23:00",
+        targetGenre: randomGenre,
+        description: faker.lorem.paragraph(),
+        createdAt: new Date(),
+      });
+    }
+    toast.success("Unique gigs seeded successfully!", { id: seedToast });
+  } catch (err) {
+    console.error("Seeding error:", err);
+    toast.error("Failed to seed. Check the console.", { id: seedToast });
+  }
+};
+
   if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
 
   return (
     <div className="max-w-6xl mx-auto mt-10 p-4">
+<div className="mb-8 p-4 bg-red-900/10 border border-red-500/30 rounded-2xl flex items-center justify-between">
+  <div className="flex flex-col">
+    <span className="text-red-400 text-[10px] font-black uppercase tracking-widest">Developer Tools</span>
+    <p className="text-gray-500 text-xs mt-1">Populate Firestore with realistic test data</p>
+  </div>
+  
+  <button 
+    onClick={() => seedGigs(10)} 
+    className="bg-red-600 hover:bg-red-500 text-white text-xs font-bold py-2 px-6 rounded-xl transition shadow-lg"
+  >
+    Seed 10 Gigs
+  </button>
+</div>
+
+<h1 className="text-4xl font-bold mb-8 text-center text-white">
+   {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
+</h1>
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
         {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
       </h1>

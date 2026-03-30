@@ -13,6 +13,7 @@
     "cypress:run": "cypress run"
   },
   "dependencies": {
+    "@faker-js/faker": "^10.4.0",
     "date-fns": "^4.1.0",
     "firebase": "^12.6.0",
     "react": "^19.1.1",

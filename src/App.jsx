@@ -70,8 +70,7 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
                 <Route path="/messages" element={<Message />} />
-                <Route path="/venue/:id" element={<VenueProfile />} />
-                <Route path="/" element={
+                <Route path="/venue/:id" element={<VenueProfile />} />                <Route path="/" element={
                   <div className="text-center mt-20">
                     <h2 className="text-4xl font-bold mb-4">Welcome to GigSync</h2>
                   </div>
