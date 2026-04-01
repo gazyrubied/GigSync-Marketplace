@@ -29,18 +29,24 @@ function App() {
       <AuthProvider>
         <>
           <Toaster 
-            position="top-center" 
+            position="bottom-center" 
             reverseOrder={false} 
             toastOptions={{
               style: {
-                borderRadius: '8px',
-                background: '#1f2937', 
+                borderRadius: '9999px',
+                background: '#111827', 
                 color: '#fff',
                 border: '1px solid #374151', 
-                padding: '16px',
+                padding: '8px 16px',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.5)',
               },
-              success: {
+
+            padding: '12px 24px',      
+            minWidth: '280px',         
+            justifyContent: 'center',
+            
+            
+            success: {
                 iconTheme: {
                   primary: '#10b981',
                   secondary: '#1f2937',

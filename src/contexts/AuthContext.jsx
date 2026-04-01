@@ -21,6 +21,9 @@ export const AuthProvider = ({ children }) => {
             setCurrentUser({
               ...user,
               role: userData.role, 
+              genre: userData.genre || "General", 
+              instruments: userData.instruments || [],
+
             });
           } else {
             setCurrentUser(user);
