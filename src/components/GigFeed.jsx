@@ -402,17 +402,18 @@ const seedGigs = async (count = 10) => {
 )}
 
 {mode === 'artist' && recommendations.length > 0 && (
-      <div className="mb-10 p-6 bg-blue-900/10 border-2 border-dashed border-blue-500/30 rounded-3xl">
-        <div className="flex items-center gap-2 mb-4">
-          <h2 className="text-sm font-black uppercase tracking-widest text-blue-400">
-            Gigs Based on your profile
+      <div className="mb-10 p-6 bg-gray-900/40 rounded-3xl">
+        <div className="flex items-center gap-3 mb-5 ml-2">
+        <div className="w-1 h-4 bg-blue-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"></div>
+        <h2 className="text-sm font-black  tracking-widest text-blue-400">
+            Gigs Suggested 
           </h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {recommendations.map(gig => (
             <div key={gig.id} className="bg-gray-900/50 p-4 rounded-2xl border border-white/5">
               <h3 className="text-white font-bold text-sm truncate">{gig.title}</h3>
-              <p className="text-blue-500 text-[10px] font-bold uppercase mt-1">{gig.targetGenre}</p>
+              <p className="text-blue-500 text-[10px] font-bold  mt-1">{gig.targetGenre}</p>
               <button 
                 onClick={() => handleViewDetails(gig)}
                 className="mt-3 w-full py-1.5 bg-blue-600 text-white text-[10px] font-bold rounded-lg uppercase transition-transform active:scale-95"
@@ -423,7 +424,7 @@ const seedGigs = async (count = 10) => {
           ))}
         </div>
       </div>
-    )}
+     )}
 
 <div className="mb-10 p-6 rounded-3xl bg-gray-900/40 border border-white/10 backdrop-blur-md shadow-2xl">
   <div className="flex items-center justify-between mb-6">
