@@ -23,6 +23,7 @@ export default function Profile() {
   const [paSystem, setPaSystem] = useState(""); 
   const [loadIn, setLoadIn] = useState("");      
   const [uploading] = useState(false);
+  const [genre, setGenre] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -42,6 +43,7 @@ export default function Profile() {
         setBackline(data.backline || ""); 
         setPaSystem(data.paSystem || "");
         setLoadIn(data.loadIn || "");
+        setGenre(data.genre || "");
       }
     });
   }, [user]);
@@ -74,14 +76,14 @@ export default function Profile() {
         await updateEmail(user, email);
       }
 
-      await setDoc(
-        doc(db, "users", user.uid),
-        { city, state, bio, instruments, social, photo, capacity, backline, paSystem,loadIn },
-        { merge: true }
-      );
+     await setDoc(
+      doc(db, "users", user.uid),
+      { city, state, bio, instruments, genre, social, photo, capacity, backline, paSystem, loadIn },
+      { merge: true }
+    );
 
-      setMsg("Profile updated successfully");
-    } catch (error) {
+    setMsg("Profile updated successfully");
+  } catch (error) {
       console.error(error);
       setMsg("Error updating profile. Try logging in again");
     }
@@ -143,7 +145,7 @@ export default function Profile() {
           </div>
         </div>
 
-        {currentUser?.role === 'artist' && (
+        {/* {currentUser?.role === 'artist' && (
           <div className="space-y-4 border-t border-gray-700 pt-6 mt-6">
             <h2 className="text-xl font-bold text-blue-400">Artist Showcase</h2>
             <div>
@@ -157,6 +159,44 @@ export default function Profile() {
             <div>
               <label className="block mb-1 text-gray-300">Social Media Link</label>
               <input type="text" className="w-full p-2 rounded bg-gray-700" value={social} onChange={(e) => setSocial(e.target.value)} placeholder="Social Media URL" />
+            </div>
+          </div>
+        )} */}
+
+        {currentUser?.role === 'artist' && (
+          <div className="space-y-4 border-t border-gray-700 pt-6 mt-6">
+            <h2 className="text-xl font-bold text-blue-400">Artist Showcase</h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block mb-1 text-gray-400 text-xs uppercase font-bold tracking-widest">Primary Genre</label>
+                <select 
+                  className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer" 
+                  value={genre} 
+                  onChange={(e) => setGenre(e.target.value)}
+                >
+                  <option value="">Select Genre</option>
+                  <option value="Rock">Rock</option>
+                  <option value="Jazz">Jazz</option>
+                  <option value="Indie">Indie</option>
+                  <option value="Pop">Pop</option>
+                  <option value="Acoustic">Acoustic</option>
+                  <option value="Metal">Metal</option>
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 text-gray-400 text-xs uppercase font-bold tracking-widest">Instruments</label>
+                <input type="text" className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none" value={instruments} onChange={(e) => setInstruments(e.target.value)} placeholder="e.g. Guitar" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block mb-1 text-gray-400 text-xs uppercase font-bold tracking-widest">Bio</label>
+              <textarea className="w-full p-2 rounded bg-gray-700 h-24 focus:ring-1 focus:ring-blue-500 outline-none" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell your story..." />
+            </div>
+            <div>
+              <label className="block mb-1 text-gray-400 text-xs uppercase font-bold tracking-widest">Social Media Link</label>
+              <input type="text" className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none" value={social} onChange={(e) => setSocial(e.target.value)} placeholder="Social Media URL" />
             </div>
           </div>
         )}
