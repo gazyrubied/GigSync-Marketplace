@@ -90,6 +90,7 @@ export default function GigFeed({ mode }) {
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
   const [loadingVenue, setLoadingVenue] = useState(false);
+ 
 
   useEffect(() => {
     const collectionName = mode === "artist-managed" ? "applications" : "gigs";
@@ -193,6 +194,17 @@ const stats = useMemo(() => {
     [publicGigs, personalGigs]
   );
 
+const recommendations = useMemo(() => {
+ 
+  const myGenre = currentUser?.genre || ""; 
+
+  if (!myGenre) return []; 
+
+  return publicGigs
+    .filter(gig => gig.targetGenre === myGenre)
+    .slice(0, 3); 
+    
+}, [publicGigs, currentUser]); 
   const addToCalendar = async (gig) => {
     if (!currentUser) return toast.error("Please log in first.");
     const eventDate = toDate(gig.date);
@@ -244,44 +256,54 @@ const stats = useMemo(() => {
     }
   };
 
-  const handleDelete = (item) => {
-    const isPersonal = item._source === "personal";
-    const collectionName = isPersonal ? "calendarGigs" : (mode === "artist-managed" ? "applications" : "gigs");
+const handleDelete = (item) => {
+  const isPersonal = item._source === "personal";
+  const collectionName = isPersonal 
+    ? "calendarGigs" 
+    : (mode === "artist-managed" ? "applications" : "gigs");
 
-    toast((t) => (
-      <div className="flex flex-col gap-3">
-        <span className="font-semibold text-gray-800">
-          Are you sure you want to delete this gig?
-        </span>
-        <div className="flex gap-2 justify-end">
-          <button
-            onClick={() => toast.dismiss(t.id)}
-            className="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-md font-medium transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={async () => {
-              toast.dismiss(t.id); 
-              const deleteToast = toast.loading("Deleting gig...");
+  toast((t) => (
+    <div className="flex items-center justify-between gap-8 bg-gray-900 border border-white/15 px-6 py-3 rounded-full shadow-2xl min-w-[340px]">
+      {/* Label: Scaled up to text-sm (14px) */}
+      <span className="text-sm font-black uppercase tracking-[0.2em] text-red-500">
+        Delete?
+      </span>
+      
+      <div className="flex gap-6 items-center">
+        <button
+          onClick={() => toast.dismiss(t.id)}
+          className="text-xs font-bold uppercase text-gray-500 hover:text-white transition-colors tracking-widest"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={async () => {
+            toast.dismiss(t.id); 
+            const deleteToast = toast.loading("Removing...");
+            try {
+              // Deletes the document from Firebase
+              await deleteDoc(doc(db, collectionName, item.id));
               
-              try {
-                await deleteDoc(doc(db, collectionName, item.id));
-                if (selectedGig?.id === item.id) setSelectedGig(null);
-                toast.success("Gig deleted successfully!", { id: deleteToast });
-              } catch (err) {
-                console.error("Error deleting:", err);
-                toast.error("Failed to delete.", { id: deleteToast });
-              }
-            }}
-            className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-md font-medium transition-colors"
-          >
-            Delete
-          </button>
-        </div>
+              if (selectedGig?.id === item.id) setSelectedGig(null);
+              
+              toast.success("Deleted", { id: deleteToast });
+            } catch (err) {
+              console.error("Delete error:", err);
+              toast.error("Failed", { id: deleteToast });
+            }
+          }}
+          className="text-xs font-black uppercase text-red-500 hover:text-red-400 transition-colors tracking-widest"
+        >
+          Confirm
+        </button>
       </div>
-    ), { duration: Infinity });
-  };
+    </div>
+  ), { 
+    duration: Infinity, 
+    position: 'bottom-center', 
+    style: { background: 'transparent', boxShadow: 'none', padding: 0 } 
+  });
+};
 
   const handleViewDetails = async (gig) => {
     setSelectedGig(gig);
@@ -303,7 +325,6 @@ const stats = useMemo(() => {
   };
 
 const seedGigs = async (count = 10) => {
-  // 1. Double-check this matches the DOCUMENT ID in the first column of Firestore
   const TARGET_UID = "1RNsDeNz7nPWWAoW5kiGBMFiYKl1"; 
 
   const seedToast = toast.loading(`Generating ${count} professional gigs...`);
@@ -312,7 +333,6 @@ const seedGigs = async (count = 10) => {
 
   try {
     for (let i = 0; i < count; i++) {
-      // 2. These variables refresh every time the loop runs
       const randomGenre = faker.helpers.arrayElement(genres);
       const randomType = faker.helpers.arrayElement(eventTypes);
       const randomAdj = faker.commerce.productAdjective();
@@ -354,6 +374,8 @@ const seedGigs = async (count = 10) => {
 </div>
 
 <h1 className="text-4xl font-bold mb-8 text-center text-white">
+
+  
    {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
 </h1>
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
@@ -379,6 +401,30 @@ const seedGigs = async (count = 10) => {
   </div>
 )}
 
+{mode === 'artist' && recommendations.length > 0 && (
+      <div className="mb-10 p-6 bg-blue-900/10 border-2 border-dashed border-blue-500/30 rounded-3xl">
+        <div className="flex items-center gap-2 mb-4">
+          <h2 className="text-sm font-black uppercase tracking-widest text-blue-400">
+            Gigs Based on your profile
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {recommendations.map(gig => (
+            <div key={gig.id} className="bg-gray-900/50 p-4 rounded-2xl border border-white/5">
+              <h3 className="text-white font-bold text-sm truncate">{gig.title}</h3>
+              <p className="text-blue-500 text-[10px] font-bold uppercase mt-1">{gig.targetGenre}</p>
+              <button 
+                onClick={() => handleViewDetails(gig)}
+                className="mt-3 w-full py-1.5 bg-blue-600 text-white text-[10px] font-bold rounded-lg uppercase transition-transform active:scale-95"
+              >
+                View Match
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
 <div className="mb-10 p-6 rounded-3xl bg-gray-900/40 border border-white/10 backdrop-blur-md shadow-2xl">
   <div className="flex items-center justify-between mb-6">
     <div className="flex items-center gap-3">
@@ -387,9 +433,9 @@ const seedGigs = async (count = 10) => {
     </div>
     <button
       onClick={() => { setMinPay(0); setMaxPay(""); setDateRange("any"); }}
-      className="text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-red-400 transition-colors"
+     className="bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-colors shadow-md active:scale-95"
     >
-      Reset All
+      Clear 
     </button>
   </div>
 
