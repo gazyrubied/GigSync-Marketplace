@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import "./Navbar.css";
 
 function Navbar() {
-  const { currentUser, logout } = useAuth(); // currentUser should now have a .role property
+  const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -15,80 +14,88 @@ function Navbar() {
   };
 
   return (
-    <nav className="navbar">
-      <div className="navbar-container">
-        <Link to="/" className="navbar-logo">GigSync</Link>
+    <nav className="bg-gray-900/80 backdrop-blur-md p-4 text-white sticky top-0 z-50 border-b border-white/10 shadow-xl">
+      <div className="flex justify-between items-center max-w-7xl mx-auto">
+        <Link to="/" className="text-2xl font-bold text-white transition-colors duration-300 hover:text-blue-400">
+          GigSync
+        </Link>
 
         {/* Desktop Navigation */}
-        <div className="navbar-desktop-menu">
+        <div className="hidden md:flex gap-6 items-center">
           {currentUser ? (
             <>
-              {/* Everyone sees Dashboard, Profile, and Calendar */}
-              <Link to="/dashboard" className="navbar-link">Dashboard</Link>
-              <Link to="/profile" className="navbar-link">Profile</Link>
-              <Link to="/calendar" className="navbar-link">Calendar</Link>
+              <Link to="/dashboard" className="text-white transition-colors duration-300 hover:text-blue-400">Dashboard</Link>
+              <Link to="/profile" className="text-white transition-colors duration-300 hover:text-blue-400">Profile</Link>
+              <Link to="/calendar" className="text-white transition-colors duration-300 hover:text-blue-400">Calendar</Link>
               
-              {/* ONLY Venues see the Post Gig link */}
               {currentUser.role === 'venue' && (
-                <Link to="/create-gig" className="navbar-link">
+                <Link to="/create-gig" className="text-white transition-colors duration-300 hover:text-blue-400">
                   Post Gig
                 </Link>
               )}
               {currentUser?.role === 'artist' && (
-              <Link to="/my-applications" className="hover:text-blue-400 transition">
-              My Gigs
-            </Link>
-)}
+                <Link to="/my-applications" className="text-white transition-colors duration-300 hover:text-blue-400">
+                  My Gigs
+                </Link>
+              )}
 
-              <span className="navbar-user-email">{currentUser.email}</span>
-              <button onClick={handleLogout} className="navbar-logout-button">
+              <span className="text-gray-400 text-sm border-l border-gray-600 pl-4">{currentUser.email}</span>
+              
+              <button onClick={handleLogout} className="bg-red-600 text-white px-4 py-2 rounded-md font-medium transition-colors duration-300 hover:bg-red-700">
                 Logout
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="navbar-link">Login</Link>
-              <Link to="/signup" className="navbar-signup-button">Sign Up</Link>
+              <Link to="/login" className="text-white transition-colors duration-300 hover:text-blue-400">Login</Link>
+              <Link to="/signup" className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium transition-colors duration-300 hover:bg-blue-700">Sign Up</Link>
             </>
           )}
         </div>
 
         {/* Mobile Menu Button */}
-        <button onClick={() => setMenuOpen(!menuOpen)} className="navbar-mobile-toggle">
+        <button 
+          onClick={() => setMenuOpen(!menuOpen)} 
+          className="block md:hidden text-white text-2xl focus:outline-none"
+        >
           ☰
         </button>
       </div>
 
-      {/* Mobile Navigation (Updated with same role logic) */}
-      <div className={`navbar-mobile-menu ${menuOpen ? "open" : ""}`}>
+      {/* Mobile Navigation */}
+      <div className={`${menuOpen ? "block" : "hidden"} md:hidden mt-4 pb-4 border-t border-gray-700 pt-4`}>
         {currentUser ? (
-          <>
-            <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="navbar-link">
+          <div className="flex flex-col space-y-1">
+            <Link to="/dashboard" onClick={() => setMenuOpen(false)} className="block py-2 text-white transition-colors duration-300 hover:text-blue-400">
               Dashboard
             </Link>
-            <Link to="/profile" onClick={() => setMenuOpen(false)} className="navbar-link">
+            <Link to="/profile" onClick={() => setMenuOpen(false)} className="block py-2 text-white transition-colors duration-300 hover:text-blue-400">
               Profile
             </Link>
             
-            {/* Conditional Mobile Link */}
             {currentUser.role === 'venue' && (
-              <Link to="/create-gig" onClick={() => setMenuOpen(false)} className="navbar-link">
+              <Link to="/create-gig" onClick={() => setMenuOpen(false)} className="block py-2 text-white transition-colors duration-300 hover:text-blue-400">
                 Post Gig
               </Link>
             )}
             
-            <Link to="/calendar" onClick={() => setMenuOpen(false)} className="navbar-link">
+            <Link to="/calendar" onClick={() => setMenuOpen(false)} className="block py-2 text-white transition-colors duration-300 hover:text-blue-400">
               Calendar
             </Link>
-            <button onClick={handleLogout} className="navbar-mobile-logout-button">
+
+            <span className="text-gray-400 text-sm border-t border-gray-700 pt-3 mt-2 block">
+              {currentUser.email}
+            </span>
+
+            <button onClick={handleLogout} className="w-full text-left bg-red-600 text-white px-4 py-2 rounded-md font-medium transition-colors duration-300 hover:bg-red-700 mt-3">
               Logout
             </button>
-          </>
+          </div>
         ) : (
-          <>
-            <Link to="/login" onClick={() => setMenuOpen(false)} className="navbar-link">Login</Link>
-            <Link to="/signup" onClick={() => setMenuOpen(false)} className="navbar-mobile-signup-button">Sign Up</Link>
-          </>
+          <div className="flex flex-col space-y-2">
+            <Link to="/login" onClick={() => setMenuOpen(false)} className="block py-2 text-white transition-colors duration-300 hover:text-blue-400">Login</Link>
+            <Link to="/signup" onClick={() => setMenuOpen(false)} className="block bg-blue-600 text-white px-4 py-2 rounded-md font-medium text-center transition-colors duration-300 hover:bg-blue-700 mt-2">Sign Up</Link>
+          </div>
         )}
       </div>
     </nav>
