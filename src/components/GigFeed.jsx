@@ -11,6 +11,7 @@ import {
   onSnapshot,
   query,
   where,
+
 } from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
 import { normalizeCalendarGig } from "../utils/calendarUtils";
@@ -142,10 +143,17 @@ export default function GigFeed({ mode }) {
   }, [currentUser]);
 
   const items = useMemo(() => {
-    const pub = publicGigs.map((g) => ({ ...g, _source: "public" }));
+    const claimedIds = new Set(
+      personalGigs.map(g => String(g.sourceGigId || ""))
+    );
+
+    const pub = publicGigs
+      .filter(g => !claimedIds.has(String(g.id)))
+      .map((g) => ({ ...g, _source: "public" }));
+
     const personal = personalGigs.map((g) => ({ ...g, _source: "personal" }));
 
-    let combined = [...pub, ...personal];
+    let combined = [...personal, ...pub];
 
     combined = combined.filter((g) => {
       const pay = Number(g.pay ?? 0);
@@ -153,7 +161,6 @@ export default function GigFeed({ mode }) {
       if (maxPay !== "" && !Number.isNaN(Number(maxPay)) && pay > Number(maxPay)) {
         return false;
       }
-
       const gd = toDate(g.date);
       if (!gd) return false;
       return gigInDateRange(gd, dateRange);
@@ -174,20 +181,28 @@ export default function GigFeed({ mode }) {
     return combined;
   }, [publicGigs, personalGigs, minPay, maxPay, dateRange, sortBy]);
 
-const stats = useMemo(() => {
-  const acceptedGigs = items.filter(g => g.status?.toLowerCase() === 'accepted');
-  
-  const earned = acceptedGigs.reduce((sum, g) => sum + Number(g.pay || 0), 0);
-  const average = acceptedGigs.length > 0 ? (earned / acceptedGigs.length).toFixed(0) : 0;
+// calculates how much artist earns on mygigs page
+  const stats = useMemo(() => {
+    if (mode !== 'artist-managed') return { earned: 0, potential: 0, avg: 0, count: 0 };
+    
+    let earned = 0;
+    let potential = 0;
+    let totalCount = 0;
+    items.forEach(gig => {
+      const gigPay = Number(gig.pay || 0);
+      totalCount++;
+      
+      if (gig.status === 'confirmed') {
+        earned += gigPay; 
+      } else if (gig.status === 'pending' || gig.status === 'applied') {
+        potential += gigPay; 
+      }
+    });
 
-  return { 
-    earned, 
-    average, 
-    acceptedCount: acceptedGigs.length,
-    potential: items.filter(g => g.status?.toLowerCase() === 'pending')
-                    .reduce((sum, g) => sum + Number(g.pay || 0), 0)
-  };
-}, [items]);
+    const avg = totalCount > 0 ? Math.round((earned + potential) / totalCount) : 0;
+
+    return { earned, potential, avg, count: totalCount };
+  }, [items, mode]);
 
   const hasGigsBeforeFilter = useMemo(
     () => publicGigs.length + personalGigs.length > 0,
@@ -205,30 +220,30 @@ const recommendations = useMemo(() => {
     .slice(0, 3); 
     
 }, [publicGigs, currentUser]); 
-  const addToCalendar = async (gig) => {
-    if (!currentUser) return toast.error("Please log in first.");
-    const eventDate = toDate(gig.date);
-    if (!eventDate) return toast.error("Invalid date.");
+  // const addToCalendar = async (gig) => {
+  //   if (!currentUser) return toast.error("Please log in first.");
+  //   const eventDate = toDate(gig.date);
+  //   if (!eventDate) return toast.error("Invalid date.");
 
-    try {
-      await addDoc(collection(db, "calendarGigs"), {
-        userId: currentUser.uid,
-        title: gig.title ?? "",
-        venue: gig.venue ?? "",
-        pay: gig.pay ?? 0,
-        date: eventDate,
-        startTime: gig.startTime ?? "09:00",
-        endTime: gig.endTime ?? "10:00",
-        isFavorite: false,
-        sourceGigId: gig.id,
-        createdAt: new Date(),
-      });
-      toast.success("Added to your calendar!");
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to add to calendar.");
-    }
-  };
+  //   try {
+  //     await addDoc(collection(db, "calendarGigs"), {
+  //       userId: currentUser.uid,
+  //       title: gig.title ?? "",
+  //       venue: gig.venue ?? "",
+  //       pay: gig.pay ?? 0,
+  //       date: eventDate,
+  //       startTime: gig.startTime ?? "09:00",
+  //       endTime: gig.endTime ?? "10:00",
+  //       isFavorite: false,
+  //       sourceGigId: gig.id,
+  //       createdAt: new Date(),
+  //     });
+  //     toast.success("Added to your calendar!");
+  //   } catch (err) {
+  //     console.error(err);
+  //     toast.error("Failed to add to calendar.");
+  //   }
+  // };
 
   const handleApply = async (gig) => {
     if (!currentUser) return toast.error("Please log in to apply");
@@ -251,6 +266,7 @@ const recommendations = useMemo(() => {
       });
       toast.success("Application sent!", { id: loadingToast });
       setSelectedGig(null); 
+    // eslint-disable-next-line no-unused-vars
     } catch (err) {
       toast.error("Failed to send application");
     }
@@ -625,11 +641,11 @@ const seedGigs = async (count = 10) => {
                     Details
                   </button>
 
-                  {mode === 'artist' && !isPersonal && (
+                  {/* {mode === 'artist' && !isPersonal && (
                     <button onClick={() => addToCalendar(gig)} className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg text-sm font-semibold">
                       Add to Calendar
                     </button>
-                  )}
+                  )} */}
 
                   {(isPersonal || (mode === 'venue' && currentUser?.uid === gig.venueUid) || mode === 'artist-managed') && (
                     <button 
@@ -703,6 +719,7 @@ const seedGigs = async (count = 10) => {
               )}
             </div>
 
+            
             <div className="flex gap-3">
               <button 
                 onClick={() => setSelectedGig(null)}

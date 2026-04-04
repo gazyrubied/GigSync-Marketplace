@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import GigFeed from "../components/GigFeed";
+import VenueApplications from "../components/VenueApplications";
 export default function VenueDashboard() {
   const { currentUser } = useAuth();
   const [activeTab, setActiveTab] = useState("gigs");
@@ -9,9 +10,9 @@ export default function VenueDashboard() {
     <div className="max-w-7xl mx-auto px-6 py-8 animate-fadeIn">
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 pb-6 border-b border-gray-800">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Venue Dashboard</h1>
+          <h1 className="text-3xl font-bold text-white mb-2"></h1>
           <p className="text-sm text-gray-500">
-            Logged in as <span className="text-gray-300 font-medium">{currentUser?.email}</span>
+            Logged in as <span className="text-gray-300 font-medium">{currentUser?.username}</span>
           </p>
         </div>
       </div>
