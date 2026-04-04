@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { db } from "../config/firebase";
 import { faker } from "@faker-js/faker";
 import { format, parse } from 'date-fns';
@@ -324,6 +324,39 @@ const handleDelete = (item) => {
     }
   };
 
+  const isInitialLoad = useRef(true);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'venue') return;
+
+    const appsRef = collection(db, "applications");
+    const q = query(
+      appsRef,
+      where("venueId", "==", currentUser.uid),
+      where("status", "==", "pending")
+    );
+
+    const unsubNotifications = onSnapshot(q, (snapshot) => {
+      if (isInitialLoad.current) {
+        isInitialLoad.current = false;
+        return; 
+      }
+
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === "added") {
+          const newApp = change.doc.data();
+          
+          toast.custom((t) => <NewApplicationToast t={t} appData={newApp} />, { 
+            duration: 6000, 
+            position: 'top-right' 
+          });
+        }
+      });
+    });
+
+    return () => unsubNotifications();
+  }, [currentUser]);
+
 const seedGigs = async (count = 10) => {
   const TARGET_UID = "1RNsDeNz7nPWWAoW5kiGBMFiYKl1"; 
 
@@ -405,8 +438,8 @@ const seedGigs = async (count = 10) => {
       <div className="mb-10 p-6 bg-gray-900/40 rounded-3xl">
         <div className="flex items-center gap-3 mb-5 ml-2">
         <div className="w-1 h-4 bg-blue-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"></div>
-        <h2 className="text-sm font-black  tracking-widest text-blue-400">
-            Gigs Suggested 
+        <h2 className="text-sm font-black tracking-widest text-blue-400">
+            Gigs Suggested for you
           </h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
