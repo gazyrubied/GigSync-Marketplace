@@ -407,13 +407,9 @@ const seedGigs = async (count = 10) => {
 </div>
 
 <h1 className="text-4xl font-bold mb-8 text-center text-white">
-
-  
-
+  {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
 </h1>
-      <h1 className="text-4xl font-bold mb-8 text-center text-white">
-        {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
-      </h1>
+
 {mode === 'artist-managed' && (
   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
     <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
