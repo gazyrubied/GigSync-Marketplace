@@ -409,7 +409,7 @@ const seedGigs = async (count = 10) => {
 <h1 className="text-4xl font-bold mb-8 text-center text-white">
 
   
-   {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
+
 </h1>
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
         {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
@@ -729,3 +729,4 @@ const seedGigs = async (count = 10) => {
     </div>
   );
 }
+
