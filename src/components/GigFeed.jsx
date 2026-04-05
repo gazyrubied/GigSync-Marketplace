@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { db } from "../config/firebase";
-import { faker } from "@faker-js/faker";
+// import { faker } from "@faker-js/faker";
 import { format, parse } from 'date-fns';
 import {
   addDoc,
@@ -340,87 +340,45 @@ const handleDelete = (item) => {
     }
   };
 
-  const isInitialLoad = useRef(true);
 
-  useEffect(() => {
-    if (!currentUser || currentUser.role !== 'venue') return;
+// const seedGigs = async (count = 10) => {
+//   const TARGET_UID = "1RNsDeNz7nPWWAoW5kiGBMFiYKl1"; 
 
-    const appsRef = collection(db, "applications");
-    const q = query(
-      appsRef,
-      where("venueId", "==", currentUser.uid),
-      where("status", "==", "pending")
-    );
+//   const seedToast = toast.loading(`Generating ${count} professional gigs...`);
+//   const genres = ["Rock", "Jazz", "Hip Hop", "Acoustic", "Metal", "Indie", "EDM"];
+//   const eventTypes = ["Showcase", "Live", "Festival", "Night", "Performance"];
 
-    const unsubNotifications = onSnapshot(q, (snapshot) => {
-      if (isInitialLoad.current) {
-        isInitialLoad.current = false;
-        return; 
-      }
+//   try {
+//     for (let i = 0; i < count; i++) {
+//       const randomGenre = faker.helpers.arrayElement(genres);
+//       const randomType = faker.helpers.arrayElement(eventTypes);
+//       const randomAdj = faker.commerce.productAdjective();
 
-      snapshot.docChanges().forEach((change) => {
-        if (change.type === "added") {
-          const newApp = change.doc.data();
-          
-          toast.custom((t) => <NewApplicationToast t={t} appData={newApp} />, { 
-            duration: 6000, 
-            position: 'top-right' 
-          });
-        }
-      });
-    });
+//       await addDoc(collection(db, "gigs"), {
+//         // Example output: "Rock Showcase: Incredible Performance"
+//         title: `${randomGenre} ${randomType}: ${randomAdj} Set`,
+//         venue: "Venue Beta", 
+//         venueUid: TARGET_UID, 
+//         pay: faker.number.int({ min: 100, max: 800 }),
+//         date: faker.date.future(),
+//         startTime: "20:00",
+//         endTime: "23:00",
+//         targetGenre: randomGenre,
+//         description: faker.lorem.paragraph(),
+//         createdAt: new Date(),
+//       });
+//     }
+//     toast.success("Unique gigs seeded successfully!", { id: seedToast });
+//   } catch (err) {
+//     console.error("Seeding error:", err);
+//     toast.error("Failed to seed. Check the console.", { id: seedToast });
+//   }
+// };
 
-    return () => unsubNotifications();
-  }, [currentUser]);
-
-const seedGigs = async (count = 10) => {
-  const TARGET_UID = "1RNsDeNz7nPWWAoW5kiGBMFiYKl1"; 
-
-  const seedToast = toast.loading(`Generating ${count} professional gigs...`);
-  const genres = ["Rock", "Jazz", "Hip Hop", "Acoustic", "Metal", "Indie", "EDM"];
-  const eventTypes = ["Showcase", "Live", "Festival", "Night", "Performance"];
-
-  try {
-    for (let i = 0; i < count; i++) {
-      const randomGenre = faker.helpers.arrayElement(genres);
-      const randomType = faker.helpers.arrayElement(eventTypes);
-      const randomAdj = faker.commerce.productAdjective();
-
-      await addDoc(collection(db, "gigs"), {
-        // Example output: "Rock Showcase: Incredible Performance"
-        title: `${randomGenre} ${randomType}: ${randomAdj} Set`,
-        venue: "Venue Beta", 
-        venueUid: TARGET_UID, 
-        pay: faker.number.int({ min: 100, max: 800 }),
-        date: faker.date.future(),
-        startTime: "20:00",
-        endTime: "23:00",
-        targetGenre: randomGenre,
-        description: faker.lorem.paragraph(),
-        createdAt: new Date(),
-      });
-    }
-    toast.success("Unique gigs seeded successfully!", { id: seedToast });
-  } catch (err) {
-    console.error("Seeding error:", err);
-    toast.error("Failed to seed. Check the console.", { id: seedToast });
-  }
-};
-
-  if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
+if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
 
   return (
     <div className="max-w-6xl mx-auto mt-10 p-4">
-<div className="mb-8 p-4 bg-red-900/10 border border-red-500/30 rounded-2xl flex items-center justify-between">
-  <div className="flex flex-col">
-
-  </div>
-  
-  <button 
-    onClick={() => seedGigs(10)} 
-  >
-  </button>
-</div>
 
 <h1 className="text-4xl font-bold mb-8 text-center text-white">
   {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
@@ -429,14 +387,14 @@ const seedGigs = async (count = 10) => {
 {mode === 'artist-managed' && (
   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
     <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
-      <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Total Earned</p>
+      <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Confirmed Pay</p>
       <h2 className="text-3xl font-bold text-white mt-1">${stats.earned.toLocaleString()}</h2>
     </div>
 
     <div className="p-5 bg-blue-900/10 border border-blue-500/30 rounded-2xl shadow-sm">
       <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest">Avg Pay Per Gig</p>
-      <h2 className="text-3xl font-bold text-white mt-1">${stats.average}</h2>
-      <p className="text-gray-500 text-xs mt-1 italic">Across {stats.acceptedCount} gigs</p>
+      <h2 className="text-3xl font-bold text-white mt-1">${stats.avg.toLocaleString()}</h2>
+      <p className="text-gray-500 text-xs mt-1 italic">Across {stats.count} gigs</p>
     </div>
     
     <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
@@ -609,8 +567,8 @@ const seedGigs = async (count = 10) => {
             return (
               <div key={`${gig._source}-${gig.id}`} className="bg-gray-800 p-6 rounded-xl border border-gray-700 hover:border-blue-500 transition shadow-lg flex flex-col justify-between">
                 <div>
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="flex flex-col">
+                  <div className="flex justify-between items-start mb-4 gap-3">
+                    <div className="flex flex-col flex-1 min-w-0">
                       <h2 className="text-xl font-bold text-blue-400 truncate">
                         {isPersonal && gig.isFavorite ? "★ " : ""}{gig.title}
                       </h2>
@@ -742,4 +700,3 @@ const seedGigs = async (count = 10) => {
     </div>
   );
 }
-
