@@ -1,20 +1,25 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, Navigate } from "react-router-dom"; 
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../config/firebase";
 import toast from "react-hot-toast";
 import "./Auth.css";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  // const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  
+  const { currentUser } = useAuth();
 
+  if (currentUser) {
+    return <Navigate to="/dashboard" replace />;
+  }
+  
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // setError("");
 
     if (!email.trim() || !password.trim()) {
       toast.error("Email and password are required");
@@ -50,8 +55,6 @@ export default function Login() {
       <div className="auth-card">
         <h1 className="auth-app-title">GigSync</h1>
         <h2 className="auth-form-heading">Login</h2>
-
-        {/* {error && <div className="error-alert">{error}</div>} */}
 
         <form onSubmit={handleSubmit} className="form-fields">
           <div>

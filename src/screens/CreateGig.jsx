@@ -28,6 +28,8 @@ function CreateGig() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (loading) return; 
+
     if (!currentUser) {
       toast.error("Please log in before posting a gig.");
       return;
@@ -57,15 +59,8 @@ function CreateGig() {
         createdAt: serverTimestamp(), 
       };
       
-      const gigRef = await addDoc(collection(db, "gigs"), gigPayload);
 
-      await addDoc(collection(db, "calendarGigs"), {
-        ...gigPayload,
-        userId: currentUser.uid,
-        isFavorite: false,
-        sourceGigId: gigRef.id,
-      });
-
+      await addDoc(collection(db, "gigs"), gigPayload);
 
       toast.success("Gig posted successfully!", { id: toastId });
       navigate("/dashboard");
