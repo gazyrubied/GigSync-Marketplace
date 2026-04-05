@@ -12,7 +12,9 @@ export default function VenueDashboard() {
         <div>
           <h1 className="text-3xl font-bold text-white mb-2"></h1>
           <p className="text-sm text-gray-500">
-            Logged in as <span className="text-gray-300 font-medium">{currentUser?.username}</span>
+            Logged in as <span className="text-gray-300 font-medium">
+            {currentUser?.displayName || currentUser?.email}
+          </span>
           </p>
         </div>
       </div>

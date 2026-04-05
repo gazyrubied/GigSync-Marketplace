@@ -1,15 +1,15 @@
 import { useEffect, useState, useRef } from "react";
 import { auth, db} from "../config/firebase"; 
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { updateEmail } from "firebase/auth";
+import { updateEmail, updateProfile } from "firebase/auth"; 
 import { useAuth } from "../contexts/AuthContext";
-// import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 export default function Profile() {
   const { currentUser } = useAuth();
   const user = auth.currentUser;
   const fileInputRef = useRef(null);
 
+  const [displayName, setDisplayName] = useState(""); 
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
@@ -28,11 +28,14 @@ export default function Profile() {
   useEffect(() => {
     if (!user) return;
     setEmail(user.email);
+    setDisplayName(user.displayName || ""); 
 
     const userRef = doc(db, "users", user.uid);
     getDoc(userRef).then((snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.data();
+        // Override with DB name if it exists
+        if (data.displayName) setDisplayName(data.displayName); 
         setCity(data.city || "");
         setState(data.state || "");
         setBio(data.bio || "");
@@ -49,22 +52,20 @@ export default function Profile() {
   }, [user]);
 
   const handleImageChange = (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  if (file.size > 800000) { 
-    setMsg("Error: Image is too large! Please use a file under 800KB.");
-    return;
-  }
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 800000) { 
+      setMsg("Error: Image is too large! Please use a file under 800KB.");
+      return;
+    }
 
-  const reader = new FileReader();
-
-  reader.onloadend = () => {
-    setPhoto(reader.result); 
-    setMsg("Image processed. Hit Update Profile to save");
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setPhoto(reader.result); 
+      setMsg("Image processed. Hit Update Profile to save");
+    };
+    reader.readAsDataURL(file);
   };
-
-  reader.readAsDataURL(file);
-};
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -75,15 +76,19 @@ export default function Profile() {
       if (email !== user.email) {
         await updateEmail(user, email);
       }
+      
+      if (displayName !== user.displayName) {
+        await updateProfile(user, { displayName: displayName });
+      }
 
-     await setDoc(
-      doc(db, "users", user.uid),
-      { city, state, bio, instruments, genre, social, photo, capacity, backline, paSystem, loadIn },
-      { merge: true }
-    );
+      await setDoc(
+        doc(db, "users", user.uid),
+        { displayName, city, state, bio, instruments, genre, social, photo, capacity, backline, paSystem, loadIn },
+        { merge: true }
+      );
 
-    setMsg("Profile updated successfully");
-  } catch (error) {
+      setMsg("Profile updated successfully");
+    } catch (error) {
       console.error(error);
       setMsg("Error updating profile. Try logging in again");
     }
@@ -100,7 +105,7 @@ export default function Profile() {
       )}
 
       <form onSubmit={handleSave} className="space-y-4">
-                <div className="flex flex-col items-center mb-6">
+        <div className="flex flex-col items-center mb-6">
           <div 
             className="relative cursor-pointer group"
             onClick={() => !uploading && fileInputRef.current.click()}
@@ -128,6 +133,18 @@ export default function Profile() {
           </p>
         </div>
         
+        <div>
+          <label className="block mb-1 text-gray-400 text-sm uppercase font-bold">
+            {currentUser?.role === 'venue' ? 'Venue Name' : 'Artist / Band Name'}
+          </label>
+          <input 
+            type="text" 
+            className="w-full p-2 rounded bg-gray-700" 
+            value={displayName} 
+            onChange={(e) => setDisplayName(e.target.value)} 
+            required
+          />
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -145,24 +162,6 @@ export default function Profile() {
             </div>
           </div>
         </div>
-
-        {/* {currentUser?.role === 'artist' && (
-          <div className="space-y-4 border-t border-gray-700 pt-6 mt-6">
-            <h2 className="text-xl font-bold text-blue-400">Artist Showcase</h2>
-            <div>
-              <label className="block mb-1 text-gray-300">Instruments Played</label>
-              <input type="text" className="w-full p-2 rounded bg-gray-700" value={instruments} onChange={(e) => setInstruments(e.target.value)} placeholder="e.g. Guitar, Vocals" />
-            </div>
-            <div>
-              <label className="block mb-1 text-gray-300">Bio</label>
-              <textarea className="w-full p-2 rounded bg-gray-700 h-24" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell your story..." />
-            </div>
-            <div>
-              <label className="block mb-1 text-gray-300">Social Media Link</label>
-              <input type="text" className="w-full p-2 rounded bg-gray-700" value={social} onChange={(e) => setSocial(e.target.value)} placeholder="Social Media URL" />
-            </div>
-          </div>
-        )} */}
 
         {currentUser?.role === 'artist' && (
           <div className="space-y-4 border-t border-gray-700 pt-6 mt-6">
