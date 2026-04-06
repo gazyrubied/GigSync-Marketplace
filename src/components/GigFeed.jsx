@@ -82,16 +82,28 @@ export default function GigFeed({ mode }) {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("date");
   /** Pay: min/max in dollars; max empty string = no upper limit */
-  const [minPay, setMinPay] = useState(0);
-  const [maxPay, setMaxPay] = useState("");
-  /** Date: any | 7 | 30 | 90 (days from today) */
-  const [dateRange, setDateRange] = useState("any");
+ const [minPay, setMinPay] = useState(() => 
+  Number(sessionStorage.getItem('gig_minPay')) || 0
+);
+const [maxPay, setMaxPay] = useState(() => 
+  sessionStorage.getItem('gig_maxPay') || ""
+);
+const [dateRange, setDateRange] = useState(() => 
+  sessionStorage.getItem('gig_dateRange') || "any"
+);
 
   // Modal State
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
   const [loadingVenue, setLoadingVenue] = useState(false);
  
+
+  useEffect(() => {
+  sessionStorage.setItem('gig_minPay', minPay);
+  sessionStorage.setItem('gig_maxPay', maxPay);
+  sessionStorage.setItem('gig_dateRange', dateRange);
+}, [minPay, maxPay, dateRange]);
+
 
   useEffect(() => {
     const collectionName = mode === "artist-managed" ? "applications" : "gigs";
@@ -375,34 +387,39 @@ const handleDelete = (item) => {
 //   }
 // };
 
-if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
+  if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
 
   return (
     <div className="max-w-6xl mx-auto mt-10 p-4">
+      <h1 className="text-4xl font-bold mb-8 text-center text-white">
+        {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
+      </h1>
 
-<h1 className="text-4xl font-bold mb-8 text-center text-white">
-  {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
-</h1>
+      {mode === 'artist-managed' && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
+            <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Confirmed Pay</p>
+            <h2 className="text-3xl font-bold text-white mt-1">
+              ${stats.earned.toLocaleString()}
+            </h2>
+          </div>
 
-{mode === 'artist-managed' && (
-  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-    <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
-      <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Confirmed Pay</p>
-      <h2 className="text-3xl font-bold text-white mt-1">${stats.earned.toLocaleString()}</h2>
-    </div>
-
-    <div className="p-5 bg-blue-900/10 border border-blue-500/30 rounded-2xl shadow-sm">
-      <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest">Avg Pay Per Gig</p>
-      <h2 className="text-3xl font-bold text-white mt-1">${stats.avg.toLocaleString()}</h2>
-      <p className="text-gray-500 text-xs mt-1 italic">Across {stats.count} gigs</p>
-    </div>
-    
-    <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
-      <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest">Potential Pay</p>
-      <h2 className="text-3xl font-bold text-white mt-1">${stats.potential.toLocaleString()}</h2>
-    </div>
-  </div>
-)}
+          <div className="p-5 bg-blue-900/10 border border-blue-500/30 rounded-2xl shadow-sm">
+            <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest">Avg Pay Per Gig</p>
+            <h2 className="text-3xl font-bold text-white mt-1">
+              ${stats.avg.toLocaleString()}
+            </h2>
+            <p className="text-gray-500 text-xs mt-1 italic">Across {stats.count} gigs</p>
+          </div>
+          
+          <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
+            <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest">Potential Pay</p>
+            <h2 className="text-3xl font-bold text-white mt-1">
+              ${stats.potential.toLocaleString()}
+            </h2>
+          </div>
+        </div>
+      )}
 
 {mode === 'artist' && recommendations.length > 0 && (
       <div className="mb-10 p-6 bg-gray-900/40 rounded-3xl">
@@ -649,9 +666,7 @@ if (loading) return <div className="text-center mt-20 text-white">Loading...</di
               </p>
             </div>
 
-            <div className="mb-8 border-t border-gray-700 pt-6">
-              <h3 className="text-blue-400 font-bold uppercase tracking-wider text-xs mb-4">Venue Specs & Logistics</h3>
-              
+            <div className="mb-8 border-t border-gray-700 pt-6">              
               {loadingVenue ? (
                 <p className="text-gray-500 text-sm animate-pulse">Loading venue specs...</p>
               ) : venueDetails ? (
