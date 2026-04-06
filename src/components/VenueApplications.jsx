@@ -104,6 +104,24 @@ export default function VenueApplications() {
                     </span>
                   )}
                 </div>
+
+                <div className="mt-1 mb-4">
+                  <p className="text-xs text-gray-400 font-semibold">
+                    {app.artistGenre || "Genre Unspecified"} 
+                    {app.artistInstruments && ` • ${app.artistInstruments}`}
+                  </p>
+                  
+                  {app.artistSocial && (
+                    <a 
+                      href={app.artistSocial} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-block mt-2 text-[10px] bg-purple-600/20 text-purple-400 border border-purple-500/30 hover:bg-purple-600 hover:text-white px-3 py-1.5 rounded-lg font-bold uppercase tracking-wider transition-colors"
+                    >
+                      🎵 Listen to Portfolio
+                    </a>
+                  )}
+                </div>
                 
                 <p className="text-sm text-gray-400">
                   Applied for: <span className="text-blue-400 font-semibold">{app.gigTitle || "Unknown Gig"}</span>
@@ -115,11 +133,11 @@ export default function VenueApplications() {
 
               <div className="pt-4 border-t border-gray-700 flex flex-wrap gap-2">
                 <button 
-                  onClick={() => handleViewProfile(app.userId || app.artistUid)}
-                  className="flex-1 bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-2 rounded-lg transition-colors"
-                >
+                 onClick={() => handleViewProfile(app.artistId)} 
+                className="flex-1 bg-gray-700 hover:bg-gray-600 text-white text-xs font-bold py-2 rounded-lg transition-colors"
+                      >
                   View Profile
-                </button>
+                  </button>
                 
                 {app.status === 'pending' && (
                   <>

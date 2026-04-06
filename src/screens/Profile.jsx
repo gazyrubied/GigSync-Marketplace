@@ -24,6 +24,7 @@ export default function Profile() {
   const [loadIn, setLoadIn] = useState("");      
   const [uploading] = useState(false);
   const [genre, setGenre] = useState("");
+  
 
   useEffect(() => {
     if (!user) return;
@@ -195,7 +196,6 @@ export default function Profile() {
               <textarea className="w-full p-2 rounded bg-gray-700 h-24 focus:ring-1 focus:ring-blue-500 outline-none" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell your story..." />
             </div>
             <div>
-              <label className="block mb-1 text-gray-400 text-xs uppercase font-bold tracking-widest">Social Media Link</label>
               <input type="text" className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none" value={social} onChange={(e) => setSocial(e.target.value)} placeholder="Social Media URL" />
             </div>
           </div>

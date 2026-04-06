@@ -272,6 +272,9 @@ const recommendations = useMemo(() => {
         gigTitle: gig.title,
         date: gig.date,
         venue: gig.venue,
+        artistGenre: currentUser.genre || "Unspecified",
+        artistInstruments: currentUser.instruments || "",
+        artistSocial: currentUser.socialLink || "",
         pay: gig.pay,
         startTime: gig.startTime,
         endTime: gig.endTime
