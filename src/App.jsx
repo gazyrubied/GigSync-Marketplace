@@ -13,6 +13,7 @@ import GigDetails from "./screens/GigDetails";
 import Message from "./screens/Message";
 import MyApplications from './screens/MyApplications';
 import VenueProfile from "./screens/VenueProfile";
+import SplashScreen from "./screens/SplashScreen"; 
 import "./App.css";
 
 function DashboardSelector() {
@@ -21,6 +22,14 @@ function DashboardSelector() {
   if (loading) return <div className="text-center mt-20">Loading your profile...</div>;
   if (!currentUser) return <Navigate to="/login" />;
   return currentUser.role === 'venue' ? <VenueDashboard /> : <ArtistDashboard />;
+}
+
+function HomeSelector() {
+  const { currentUser, loading } = useAuth();
+  
+  if (loading) return <div className="text-center mt-20">Loading...</div>;
+  if (currentUser) return <Navigate to="/dashboard" />;
+  return <SplashScreen />; 
 }
 
 function App() {
@@ -40,12 +49,9 @@ function App() {
                 padding: '8px 16px',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.5)',
               },
-
             padding: '12px 24px',      
             minWidth: '280px',         
             justifyContent: 'center',
-            
-            
             success: {
                 iconTheme: {
                   primary: '#10b981',
@@ -67,7 +73,6 @@ function App() {
               <Routes>
                 <Route path="/create-gig" element={<CreateGig />} />
                 <Route path="/post-gig" element={<CreateGig />} /> 
-                
                 <Route path="/dashboard" element={<DashboardSelector />} /> 
                 <Route path="/my-applications" element={<MyApplications />} />
                 <Route path="/gigs/:gigId" element={<GigDetails />} />
@@ -76,11 +81,9 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
                 <Route path="/messages" element={<Message />} />
-                <Route path="/venue/:id" element={<VenueProfile />} />                <Route path="/" element={
-                  <div className="text-center mt-20">
-                    <h2 className="text-4xl font-bold mb-4">Welcome to GigSync</h2>
-                  </div>
-                } />
+                <Route path="/splashscreen" element={<SplashScreen />} />
+                <Route path="/venue/:id" element={<VenueProfile />} />                
+                <Route path="/" element={<HomeSelector />} />
               </Routes>
             </main>
           </div>
