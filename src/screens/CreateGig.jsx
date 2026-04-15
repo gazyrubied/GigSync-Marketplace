@@ -74,12 +74,12 @@ function CreateGig() {
   };
 
   return (
-    <div className="max-w-xl mx-auto mt-10 px-4">
-      <div className="w-full bg-gray-800 p-8 rounded-xl border border-gray-700 shadow-2xl">
-        <h2 className="text-3xl font-bold text-white mb-6 text-center">
+    <div className="max-w-2xl mx-auto mt-10 px-4">
+    <div className="w-full bg-gray-800/80 backdrop-blur-md p-10 rounded-xl border border-gray-700 shadow-2xl shadow-blue-900/30">
+        
+        <h2 className="text-3xl font-bold text-white mb-2 text-center">
           Post a New Gig
         </h2>
-
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
@@ -142,7 +142,7 @@ function CreateGig() {
                 name="startTime"
                 value={formData.startTime}
                 onChange={handleChange}
-                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
+                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white [color-scheme:dark]"
                 required
                 disabled={loading}
               />
@@ -156,7 +156,7 @@ function CreateGig() {
                 name="endTime"
                 value={formData.endTime}
                 onChange={handleChange}
-                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
+                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white [color-scheme:dark]"
                 required
                 disabled={loading}
               />
@@ -165,19 +165,22 @@ function CreateGig() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
-                Pay ($)
-              </label>
-              <input
-                type="number"
-                name="pay"
-                placeholder="450"
-                onChange={handleChange}
-                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
-                required
-                disabled={loading}
-              />
-            </div>
+  <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
+    Pay 
+  </label>
+  <div className="relative">
+    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+      <span className="text-gray-400 font-bold">$</span>
+    </div>
+    <input
+      type="number"
+      name="pay"
+      onChange={handleChange}
+      className="w-full pl-8 pr-3 py-3 rounded-lg bg-gray-900 border border-gray-700 text-white focus:ring-2 focus:ring-blue-500 transition-all outline-none"
+      required
+            />
+          </div>
+        </div>
             <div>
               <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
                 Gig Date
@@ -186,7 +189,7 @@ function CreateGig() {
                 type="date"
                 name="date"
                 onChange={handleChange}
-                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white"
+                className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white [color-scheme:dark]"
                 required
                 disabled={loading}
               />

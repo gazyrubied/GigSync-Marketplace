@@ -49,14 +49,9 @@ export default function Calendar() {
     }
   };
 
-  // -------- date helpers (no libs) --------
-  const toISODate = (d) => {
+const toISODate = (d) => {
     const x = new Date(d);
-    x.setHours(0, 0, 0, 0);
-    const yyyy = x.getFullYear();
-    const mm = String(x.getMonth() + 1).padStart(2, "0");
-    const dd = String(x.getDate()).padStart(2, "0");
-    return `${yyyy}-${mm}-${dd}`;
+    return x.toLocaleDateString('en-CA'); 
   };
 
   const startOfMonthGrid = (monthDate) => {

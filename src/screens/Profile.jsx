@@ -96,7 +96,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-xl mx-auto mt-10 bg-gray-800 p-8 rounded-xl border border-gray-700 text-white shadow-2xl">
+    <div className="w-full max-w-2xl mx-auto bg-gray-800/80 backdrop-blur-md p-10 rounded-xl border border-gray-700 shadow-2xl shadow-blue-900/30">
       <h1 className="text-3xl font-bold mb-6 text-center">Your Profile</h1>
       
       {msg && (
