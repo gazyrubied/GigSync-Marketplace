@@ -5,7 +5,6 @@ import {
   addDoc,
   query,
   where,
-  orderBy,
   onSnapshot,
   doc,
   deleteDoc,
@@ -19,7 +18,9 @@ export default function Calendar() {
   const [date, setDate] = useState(""); // yyyy-mm-dd from input
   const [type, setType] = useState("Other");
 
-  const [events, setEvents] = useState([]);
+  const [manualGigs, setManualGigs] = useState([]);
+  const [marketGigs, setMarketGigs] = useState([]);
+  const events = useMemo(() => [...manualGigs, ...marketGigs], [manualGigs, marketGigs]);
   const [saving, setSaving] = useState(false);
 
   // modal + day drawer
@@ -51,7 +52,11 @@ export default function Calendar() {
 
 const toISODate = (d) => {
     const x = new Date(d);
-    return x.toLocaleDateString('en-CA'); 
+    x.setHours(0, 0, 0, 0);
+    const yyyy = x.getFullYear();
+    const mm = String(x.getMonth() + 1).padStart(2, "0");
+    const dd = String(x.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
   };
 
   const startOfMonthGrid = (monthDate) => {
@@ -64,14 +69,14 @@ const toISODate = (d) => {
     return start;
   };
 
-  const buildMonthGrid = (monthDate) => {
+ const buildMonthGrid = (monthDate) => {
     // 6 weeks x 7 days = 42 cells
     const start = startOfMonthGrid(monthDate);
     const days = [];
     for (let i = 0; i < 42; i++) {
+      // Create a new date based on the start date, adding 'i' days
       const d = new Date(start);
       d.setDate(start.getDate() + i);
-      d.setHours(0, 0, 0, 0);
       days.push(d);
     }
     return days;
@@ -123,22 +128,37 @@ const toISODate = (d) => {
 
   const todayISO = useMemo(() => toISODate(new Date()), []);
 
-  // Load this user's gigs from Firestore
-  useEffect(() => {
+useEffect(() => {
     if (!user) return;
 
-    const gigsRef = collection(db, "calendarGigs");
-    const q = query(gigsRef, where("userId", "==", user.uid), orderBy("date", "asc"));
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-      }));
-      setEvents(list);
+    const qManual = query(collection(db, "calendarGigs"), where("userId", "==", user.uid));
+    const unsubManual = onSnapshot(qManual, (snap) => {
+      setManualGigs(snap.docs.map(d => ({ 
+        id: d.id, 
+        ...d.data(), 
+        _source: 'manual' 
+      })));
     });
 
-    return () => unsubscribe();
+    const qMarket = query(
+      collection(db, "applications"), 
+      where("artistId", "==", user.uid), 
+      where("status", "==", "confirmed")
+    );
+    const unsubMarket = onSnapshot(qMarket, (snap) => {
+      setMarketGigs(snap.docs.map(d => ({
+        id: d.id,
+        ...d.data(),
+        title: d.data().gigTitle || d.data().title, 
+        _source: 'marketplace',
+        type: 'Work' 
+      })));
+    });
+
+    return () => {
+      unsubManual();
+      unsubMarket();
+    };
   }, [user]);
 
   const handleAddGig = async (e) => {
@@ -148,8 +168,8 @@ const toISODate = (d) => {
 
     setSaving(true);
     try {
-      // store date as midnight local time for consistent day grouping
-      const d = new Date(date);
+      const [y, m, dNum] = date.split("-").map(Number);
+      const d = new Date(y, m - 1, dNum);
       d.setHours(0, 0, 0, 0);
 
       await addDoc(collection(db, "calendarGigs"), {
@@ -395,8 +415,11 @@ const toISODate = (d) => {
         {/* Day Panel */}
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold">
-              {selectedDayISO ? new Date(selectedDayISO).toLocaleDateString() : "Select a day"}
+           <h3 className="text-lg font-semibold">
+            {selectedDayISO ? (() => {
+          const [y, m, dNum] = selectedDayISO.split("-");
+          return `${Number(m)}/${Number(dNum)}/${y}`;
+          })() : "Select a day"}
             </h3>
             {selectedDayISO && (
               <button
