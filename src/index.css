@@ -12,3 +12,6 @@ body {
   background-color: #111827;
   color: white;
 }
+html {
+  scrollbar-gutter: stable;
+}

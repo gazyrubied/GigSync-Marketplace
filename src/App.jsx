@@ -14,7 +14,6 @@ import Message from "./screens/Message";
 import MyApplications from './screens/MyApplications';
 import VenueProfile from "./screens/VenueProfile";
 import SplashScreen from "./screens/SplashScreen"; 
-import "./App.css";
 
 function DashboardSelector() {
   const { currentUser, loading } = useAuth();

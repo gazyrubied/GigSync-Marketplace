@@ -1,12 +1,23 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function SplashScreen() {
   const navigate = useNavigate();
 
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    
+    return () => {
+      document.body.style.overflow = "unset";
+    };
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center text-center px-6 relative overflow-hidden">
+
+<div className="h-screen w-full max-w-none flex flex-col items-center justify-center text-center px-6 relative overflow-hidden">      
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none -z-10"></div>
       
-     <div className="max-w-3xl space-y-8 relative z-10 animate-fadeIn">
+      <div className="max-w-3xl space-y-8 relative z-10 animate-fadeIn -mt-36">
         <h1 className="text-5xl md:text-7xl font-black text-white tracking-tight drop-shadow-lg">
           Welcome to <span className="text-blue-500">GigSync</span>
         </h1>
@@ -31,7 +42,6 @@ export default function SplashScreen() {
             Sign In
           </button>
         </div>
-
       </div>
     </div>
   );
