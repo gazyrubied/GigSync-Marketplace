@@ -96,6 +96,8 @@ const [dateRange, setDateRange] = useState(() =>
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
   const [loadingVenue, setLoadingVenue] = useState(false);
+  const [appliedGigIds, setAppliedGigIds] = useState(new Set());
+  const [isSubmitting, setIsSubmitting] = useState(false);
  
 
   useEffect(() => {
@@ -131,6 +133,22 @@ const [dateRange, setDateRange] = useState(() =>
 
     return () => unsub();
   }, [currentUser, mode]);
+
+  useEffect(() => {
+  if (!currentUser) return;
+  
+  const q = query(
+    collection(db, "applications"), 
+    where("artistId", "==", currentUser.uid)
+  );
+
+  const unsub = onSnapshot(q, (snap) => {
+    const ids = new Set(snap.docs.map(doc => doc.data().gigId));
+    setAppliedGigIds(ids);
+  });
+
+  return () => unsub();
+}, [currentUser]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -259,9 +277,13 @@ const recommendations = useMemo(() => {
 
   const handleApply = async (gig) => {
     if (!currentUser) return toast.error("Please log in to apply");
+    if (isSubmitting) return; 
+    if (appliedGigIds.has(gig.id)) return toast.error("You already applied to this gig!");
+    
+    setIsSubmitting(true);
+    const toastId = toast.loading("Sending application...");
     
     try {
-      const loadingToast = toast.loading("Sending application");
       await addDoc(collection(db, "applications"), {
         gigId: gig.id,
         venueId: gig.venueUid || "", 
@@ -279,11 +301,13 @@ const recommendations = useMemo(() => {
         startTime: gig.startTime,
         endTime: gig.endTime
       });
-      toast.success("Application sent!", { id: loadingToast });
+      toast.success("Application sent!", { id: toastId });
       setSelectedGig(null); 
-    // eslint-disable-next-line no-unused-vars
     } catch (err) {
-      toast.error("Failed to send application");
+      console.error(err);
+      toast.error("Failed to send application", { id: toastId });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -592,6 +616,11 @@ const handleDelete = (item) => {
                       <h2 className="text-xl font-bold text-blue-400 truncate">
                         {isPersonal && gig.isFavorite ? "★ " : ""}{gig.title}
                       </h2>
+                      {mode === 'artist' && appliedGigIds.has(gig.id) && (
+                        <span className="w-fit mt-1 text-[10px] uppercase font-black px-2 py-0.5 rounded-md bg-blue-600/20 text-blue-400 border border-blue-500/30">
+                          Applied
+                        </span>
+                      )}
                       {mode === 'artist-managed' && (
                         <span className={`w-fit mt-1 text-[10px] uppercase font-black px-2 py-0.5 rounded-md ${
                           gig.status === 'confirmed' ? 'bg-green-600 text-white' : 
@@ -703,12 +732,19 @@ const handleDelete = (item) => {
               >
                 Close
               </button>
-              {mode === 'artist' && (
+             {mode === 'artist' && (
                 <button 
                   onClick={() => handleApply(selectedGig)}
-                  className="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition text-sm text-white"
+                  disabled={isSubmitting || appliedGigIds.has(selectedGig?.id)}
+                  className={`flex-1 py-3 rounded-xl font-bold transition text-sm text-white ${
+                    (isSubmitting || appliedGigIds.has(selectedGig?.id))
+                      ? "bg-gray-600 cursor-not-allowed" 
+                      : "bg-blue-600 hover:bg-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.3)]"
+                  }`}
                 >
-                  Apply Now
+                  {appliedGigIds.has(selectedGig?.id) 
+                    ? "Already Applied" 
+                    : (isSubmitting ? "Sending..." : "Apply Now")}
                 </button>
               )}
             </div>
