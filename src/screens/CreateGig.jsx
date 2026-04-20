@@ -21,12 +21,30 @@ function CreateGig() {
 
   const [loading, setLoading] = useState(false);
 
+  const getLocalTodayISO = () => {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault();
+    // if date is left blank
+    if (!formData.date) {
+      toast.error("Please select a date.");
+      return;
+    }
+    // if date is for past day
+    if (formData.date < getLocalTodayISO()) {
+      toast.error("You cannot post a gig for a past date");
+      return;
+    }
 
     if (loading) return; 
 
@@ -187,6 +205,7 @@ function CreateGig() {
               </label>
               <input
                 type="date"
+                min={getLocalTodayISO()}
                 name="date"
                 onChange={handleChange}
                 className="w-full p-3 rounded-lg bg-gray-900 border border-gray-700 text-white [color-scheme:dark]"

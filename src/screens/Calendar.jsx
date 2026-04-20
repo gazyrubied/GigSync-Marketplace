@@ -50,12 +50,21 @@ export default function Calendar() {
     }
   };
 
-const toISODate = (d) => {
+  const toISODate = (d) => {
     const x = new Date(d);
     x.setHours(0, 0, 0, 0);
     const yyyy = x.getFullYear();
     const mm = String(x.getMonth() + 1).padStart(2, "0");
     const dd = String(x.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  // local time 
+  const getLocalTodayISO = () => {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
     return `${yyyy}-${mm}-${dd}`;
   };
 
@@ -69,7 +78,7 @@ const toISODate = (d) => {
     return start;
   };
 
- const buildMonthGrid = (monthDate) => {
+  const buildMonthGrid = (monthDate) => {
     // 6 weeks x 7 days = 42 cells
     const start = startOfMonthGrid(monthDate);
     const days = [];
@@ -128,7 +137,7 @@ const toISODate = (d) => {
 
   const todayISO = useMemo(() => toISODate(new Date()), []);
 
-useEffect(() => {
+  useEffect(() => {
     if (!user) return;
 
     const qManual = query(collection(db, "calendarGigs"), where("userId", "==", user.uid));
@@ -165,6 +174,12 @@ useEffect(() => {
     e.preventDefault();
     if (!user) return;
     if (!title.trim() || !venue.trim() || !date) return;
+
+    const todayStr = getLocalTodayISO();
+    if (date < todayStr) {
+      alert("You cannot schedule a gig in the past!");
+      return; 
+    }
 
     setSaving(true);
     try {
@@ -267,6 +282,7 @@ useEffect(() => {
               className="w-full p-2 rounded bg-gray-700 text-white"
               value={date}
               onChange={(e) => setDate(e.target.value)}
+              min={getLocalTodayISO()} // For the ui
             />
           </div>
 

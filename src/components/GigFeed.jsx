@@ -278,7 +278,7 @@ const recommendations = useMemo(() => {
     if (appliedGigIds.has(gig.id)) return toast.error("You already applied to this gig!");
     
     setIsSubmitting(true);
-    const toastId = toast.loading("Sending application...");
+    const toastId = toast.loading("Sending application...",{ id: "apply-toast" });
     
     try {
       await addDoc(collection(db, "applications"), {
