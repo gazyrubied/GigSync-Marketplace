@@ -63,7 +63,6 @@ function addDays(d, n) {
   return x;
 }
 
-/** Gig date must fall within [today, today + days] inclusive of end day */
 function gigInDateRange(gigDate, preset) {
   if (preset === "any") return true;
   const gd = gigDate;
@@ -81,7 +80,7 @@ export default function GigFeed({ mode }) {
   const [personalGigs, setPersonalGigs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("date");
-  /** Pay: min/max in dollars; max empty string = no upper limit */
+  
  const [minPay, setMinPay] = useState(() => 
   Number(sessionStorage.getItem('gig_minPay')) || 0
 );
@@ -92,13 +91,11 @@ const [dateRange, setDateRange] = useState(() =>
   sessionStorage.getItem('gig_dateRange') || "any"
 );
 
-  // Modal State
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
   const [loadingVenue, setLoadingVenue] = useState(false);
   const [appliedGigIds, setAppliedGigIds] = useState(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
- 
 
   useEffect(() => {
   sessionStorage.setItem('gig_minPay', minPay);
@@ -211,7 +208,6 @@ const [dateRange, setDateRange] = useState(() =>
     return combined;
   }, [publicGigs, personalGigs, minPay, maxPay, dateRange, sortBy]);
 
-// calculates how much artist earns on mygigs page
   const stats = useMemo(() => {
     if (mode !== 'artist-managed') return { earned: 0, potential: 0, avg: 0, count: 0 };
     
@@ -250,6 +246,7 @@ const recommendations = useMemo(() => {
     .slice(0, 3); 
     
 }, [publicGigs, currentUser]); 
+
   // const addToCalendar = async (gig) => {
   //   if (!currentUser) return toast.error("Please log in first.");
   //   const eventDate = toDate(gig.date);
@@ -319,7 +316,6 @@ const handleDelete = (item) => {
 
   toast((t) => (
     <div className="flex items-center justify-between gap-8 bg-gray-900 border border-white/15 px-6 py-3 rounded-full shadow-2xl min-w-[340px]">
-      {/* Label: Scaled up to text-sm (14px) */}
       <span className="text-sm font-black uppercase tracking-[0.2em] text-red-500">
         Delete?
       </span>
@@ -336,7 +332,6 @@ const handleDelete = (item) => {
             toast.dismiss(t.id); 
             const deleteToast = toast.loading("Removing...");
             try {
-              // Deletes the document from Firebase
               await deleteDoc(doc(db, collectionName, item.id));
               
               if (selectedGig?.id === item.id) setSelectedGig(null);
@@ -666,8 +661,26 @@ const handleDelete = (item) => {
               </div>
             );
           })}
+          
+          {mode === 'venue' && (
+            <button
+              onClick={() => navigate("/create-gig")}
+              className="group flex flex-col items-center justify-center min-h-[250px] bg-gray-800/30 border-2 border-dashed border-gray-600 rounded-xl hover:border-blue-500 hover:bg-gray-800/50 transition-all cursor-pointer"
+            >
+              <div className="h-16 w-16 mb-4 rounded-full bg-gray-700 group-hover:bg-blue-600 flex items-center justify-center transition-colors shadow-lg">
+                <span className="text-3xl font-black text-gray-400 group-hover:text-white transition-colors">
+                  +
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-gray-400 group-hover:text-white transition-colors">
+                Post New Gig
+              </h3>
+            </button>
+          )}
+
         </div>
       )}
+      
 
       {selectedGig && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-fadeIn">
