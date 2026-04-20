@@ -15,14 +15,14 @@ export default function Calendar() {
 
   const [title, setTitle] = useState("");
   const [venue, setVenue] = useState("");
-  const [date, setDate] = useState(""); // yyyy-mm-dd from input
+  const [date, setDate] = useState(""); 
   const [type, setType] = useState("Other");
 
   const [manualGigs, setManualGigs] = useState([]);
   const [marketGigs, setMarketGigs] = useState([]);
   const events = useMemo(() => [...manualGigs, ...marketGigs], [manualGigs, marketGigs]);
   const [saving, setSaving] = useState(false);
-
+  const [showManualForm, setShowManualForm] = useState(false);
   // modal + day drawer
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [selectedDayISO, setSelectedDayISO] = useState(null);
@@ -35,22 +35,25 @@ export default function Calendar() {
     return d;
   });
 
-  const TYPES = useMemo(() => ["Class", "Work", "Personal", "Other"], []);
-
-  const typeBadgeClass = (t) => {
+ 
+ const TYPES = useMemo(() => ["Rehearsal", "Studio", "Travel", "Personal", "Other"], []);
+ const typeBadgeClass = (t) => {
     switch ((t || "Other").toLowerCase()) {
-      case "class":
-        return "bg-indigo-600/20 text-indigo-200 border-indigo-500/30";
-      case "work":
-        return "bg-emerald-600/20 text-emerald-200 border-emerald-500/30";
+      case "rehearsal":
+        return "bg-indigo-600/20 text-indigo-200 border-indigo-500/30"; // Purple
+      case "studio":
+        return "bg-emerald-600/20 text-emerald-200 border-emerald-500/30"; // Green
+      case "travel":
+        return "bg-amber-600/20 text-amber-200 border-amber-500/30"; // Yellow
       case "personal":
-        return "bg-pink-600/20 text-pink-200 border-pink-500/30";
+        return "bg-pink-600/20 text-pink-200 border-pink-500/30"; // Pink
       default:
-        return "bg-gray-600/20 text-gray-200 border-gray-500/30";
+        return "bg-gray-600/20 text-gray-200 border-gray-500/30"; // Gray fallback
     }
   };
 
   const toISODate = (d) => {
+    if (!d || Number.isNaN(d.getTime())) return null;
     const x = new Date(d);
     x.setHours(0, 0, 0, 0);
     const yyyy = x.getFullYear();
@@ -59,7 +62,6 @@ export default function Calendar() {
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  // local time 
   const getLocalTodayISO = () => {
     const d = new Date();
     const yyyy = d.getFullYear();
@@ -69,21 +71,18 @@ export default function Calendar() {
   };
 
   const startOfMonthGrid = (monthDate) => {
-    // monthDate is set to the 1st already
     const first = new Date(monthDate);
-    const dow = first.getDay(); // 0=Sun
+    const dow = first.getDay(); 
     const start = new Date(first);
-    start.setDate(first.getDate() - dow); // back to Sunday
+    start.setDate(first.getDate() - dow); 
     start.setHours(0, 0, 0, 0);
     return start;
   };
 
   const buildMonthGrid = (monthDate) => {
-    // 6 weeks x 7 days = 42 cells
     const start = startOfMonthGrid(monthDate);
     const days = [];
     for (let i = 0; i < 42; i++) {
-      // Create a new date based on the start date, adding 'i' days
       const d = new Date(start);
       d.setDate(start.getDate() + i);
       days.push(d);
@@ -97,22 +96,27 @@ export default function Calendar() {
 
   const gridDays = useMemo(() => buildMonthGrid(viewDate), [viewDate]);
 
-  // Normalize events: add dateObj + isoDay for grouping
   const normalizedEvents = useMemo(() => {
     return (events || []).map((gig) => {
-      const dateObj = gig.date?.toDate ? gig.date.toDate() : new Date(gig.date);
-      dateObj.setHours(0, 0, 0, 0);
+      let dateObj;
+      if (gig.date?.toDate) {
+        dateObj = gig.date.toDate();
+      } else if (typeof gig.date === "string" && gig.date.includes("-")) {
+        const [y, m, dNum] = gig.date.split("-").map(Number);
+        dateObj = new Date(y, m - 1, dNum);
+      } else {
+        dateObj = new Date(gig.date);
+      }
+      
+      if (dateObj && !Number.isNaN(dateObj.getTime())) {
+        dateObj.setHours(0, 0, 0, 0);
+      }
       const isoDay = toISODate(dateObj);
-      return {
-        ...gig,
-        dateObj,
-        isoDay,
-        type: gig.type || "Other",
-      };
+      
+      return { ...gig, dateObj, isoDay, type: gig.type || "Other" };
     });
   }, [events]);
 
-  // Group events by yyyy-mm-dd
   const eventsByDay = useMemo(() => {
     const map = new Map();
     for (const ev of normalizedEvents) {
@@ -120,7 +124,6 @@ export default function Calendar() {
       if (!map.has(ev.isoDay)) map.set(ev.isoDay, []);
       map.get(ev.isoDay).push(ev);
     }
-    // keep stable sorting inside each day (by createdAt if available, else title)
     for (const [k, arr] of map.entries()) {
       arr.sort((a, b) => {
         const at = a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt ? new Date(a.createdAt) : null;
@@ -207,9 +210,15 @@ export default function Calendar() {
     }
   };
 
-  const handleDeleteGig = async (id) => {
+  const handleDeleteGig = async (eventObj) => {
+    if (!eventObj || !eventObj.id) return;
     try {
-      await deleteDoc(doc(db, "calendarGigs", id));
+      const targetCollection = eventObj._source === 'marketplace' ? 'applications' : 'calendarGigs';
+      await deleteDoc(doc(db, targetCollection, eventObj.id));
+      
+      if (selectedEvent?.id === eventObj.id) {
+        setSelectedEvent(null);
+      }
     } catch (err) {
       console.error("Error deleting gig:", err);
     }
@@ -246,72 +255,82 @@ export default function Calendar() {
     return eventsByDay.get(selectedDayISO) || [];
   }, [eventsByDay, selectedDayISO]);
 
-  return (
+return (
     <div className="max-w-6xl mx-auto mt-10 text-white px-4">
-      <h1 className="text-3xl font-bold mb-6 text-center">Gig Calendar</h1>
-
-      {/* Add Gig Form */}
-      <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 mb-8">
-        <h2 className="text-xl font-semibold mb-4">Add Gig to Calendar</h2>
-
-        <form onSubmit={handleAddGig} className="grid gap-4 md:grid-cols-4">
-          <div className="md:col-span-1">
-            <label className="block text-sm mb-1 text-gray-300">Gig Title</label>
-            <input
-              className="w-full p-2 rounded bg-gray-700 text-white"
-              placeholder="Wedding, Bar Show, etc."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-
-          <div className="md:col-span-1">
-            <label className="block text-sm mb-1 text-gray-300">Venue</label>
-            <input
-              className="w-full p-2 rounded bg-gray-700 text-white"
-              placeholder="Venue name"
-              value={venue}
-              onChange={(e) => setVenue(e.target.value)}
-            />
-          </div>
-
-          <div className="md:col-span-1">
-            <label className="block text-sm mb-1 text-gray-300">Date</label>
-            <input
-              type="date"
-              className="w-full p-2 rounded bg-gray-700 text-white"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              min={getLocalTodayISO()} // For the ui
-            />
-          </div>
-
-          <div className="md:col-span-1">
-            <label className="block text-sm mb-1 text-gray-300">Type</label>
-            <select
-              className="w-full p-2 rounded bg-gray-700 text-white"
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
-              {TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-4 flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-semibold disabled:opacity-60"
-            >
-              {saving ? "Saving..." : "Add to Calendar"}
-            </button>
-          </div>
-        </form>
+      
+      <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+        <h1 className="text-3xl font-bold flex-1">Gig Calendar</h1>
+        <button
+          onClick={() => setShowManualForm(!showManualForm)}
+          className="bg-gray-800 border border-gray-600 hover:bg-gray-700 px-4 py-2 rounded-lg text-sm transition shadow-lg"
+        >
+          {showManualForm ? "✕ Cancel" : "+ Add Custom Event"}
+        </button>
       </div>
+
+      {showManualForm && (
+        <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 mb-8 transition-all animate-fadeIn">
+          {/* <h2 className="text-xl mb-4">Add Custom Event</h2> */}
+
+          <form onSubmit={handleAddGig} className="grid gap-4 md:grid-cols-4">
+            <div className="md:col-span-1">
+              <label className="block text-sm mb-1 text-gray-300">Event Title</label>
+              <input
+                className="w-full p-2 rounded bg-gray-700 text-white"
+                placeholder="Rehearsal, Travel, etc."
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+
+            <div className="md:col-span-1">
+              <label className="block text-sm mb-1 text-gray-300">Location/Venue</label>
+              <input
+                className="w-full p-2 rounded bg-gray-700 text-white"
+                placeholder="Location"
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+              />
+            </div>
+
+            <div className="md:col-span-1">
+              <label className="block text-sm mb-1 text-gray-300">Date</label>
+              <input
+                type="date"
+                className="w-full p-2 rounded bg-gray-700 text-white"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                min={getLocalTodayISO()} 
+              />
+            </div>
+
+            <div className="md:col-span-1">
+              <label className="block text-sm mb-1 text-gray-300">Category</label>
+              <select
+                className="w-full p-2 rounded bg-gray-700 text-white"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+              >
+                {TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-4 flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded font-semibold disabled:opacity-60"
+              >
+                {saving ? "Saving..." : "Add to Calendar"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Calendar Header */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -349,7 +368,6 @@ export default function Calendar() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Month Grid */}
         <div className="lg:col-span-2 bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-          {/* Weekday header */}
           <div className="grid grid-cols-7 bg-gray-900 border-b border-gray-700">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((w) => (
               <div key={w} className="px-3 py-2 text-xs font-semibold text-gray-300">
@@ -358,7 +376,6 @@ export default function Calendar() {
             ))}
           </div>
 
-          {/* Cells */}
           <div className="grid grid-cols-7">
             {gridDays.map((day) => {
               const iso = toISODate(day);
@@ -396,7 +413,6 @@ export default function Calendar() {
                     )}
                   </div>
 
-                  {/* mini event chips */}
                   <div className="mt-2 space-y-1">
                     {dayEvents.slice(0, 2).map((ev) => (
                       <div
@@ -467,7 +483,7 @@ export default function Calendar() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div
-                        className="cursor-pointer"
+                        className="cursor-pointer flex-1 min-w-0"
                         onClick={() => setSelectedEvent(ev)}
                         title="Click for details"
                       >
@@ -475,7 +491,7 @@ export default function Calendar() {
                           <span className="truncate">{ev.title}</span>
                           <span
                             className={[
-                              "text-[11px] px-2 py-0.5 rounded-full border",
+                              "text-[11px] px-2 py-0.5 rounded-full border shrink-0",
                               typeBadgeClass(ev.type),
                             ].join(" ")}
                           >
@@ -486,8 +502,11 @@ export default function Calendar() {
                       </div>
 
                       <button
-                        onClick={() => handleDeleteGig(ev.id)}
-                        className="text-xs bg-red-600 hover:bg-red-500 px-3 py-1 rounded font-semibold"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteGig(ev);
+                        }}
+                        className="text-xs bg-red-600 hover:bg-red-500 px-3 py-1 rounded font-semibold shrink-0"
                       >
                         Delete
                       </button>
@@ -542,11 +561,6 @@ export default function Calendar() {
                 <div className="text-xs text-gray-400">Venue</div>
                 <div className="text-sm text-gray-200">{selectedEvent.venue || "—"}</div>
               </div>
-
-              <div>
-                <div className="text-xs text-gray-400">Event ID</div>
-                <div className="text-sm text-gray-500 break-all">{selectedEvent.id}</div>
-              </div>
             </div>
 
             <div className="mt-6 flex items-center justify-end gap-3">
@@ -559,8 +573,7 @@ export default function Calendar() {
 
               <button
                 onClick={() => {
-                  handleDeleteGig(selectedEvent.id);
-                  closeModal();
+                  handleDeleteGig(selectedEvent); 
                 }}
                 className="px-4 py-2 rounded font-semibold bg-red-600 hover:bg-red-500"
               >
