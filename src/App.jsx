@@ -10,7 +10,6 @@ import Calendar from "./screens/Calendar";
 import ArtistDashboard from "./screens/ArtistDashboard";
 import VenueDashboard from "./screens/VenueDashboard";
 import GigDetails from "./screens/GigDetails";
-import Message from "./screens/Message";
 import MyApplications from './screens/MyApplications';
 import VenueProfile from "./screens/VenueProfile";
 import SplashScreen from "./screens/SplashScreen"; 
@@ -79,7 +78,6 @@ function App() {
                 <Route path="/calendar" element={<Calendar />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<SignUp />} />
-                <Route path="/messages" element={<Message />} />
                 <Route path="/splashscreen" element={<SplashScreen />} />
                 <Route path="/venue/:id" element={<VenueProfile />} />                
                 <Route path="/" element={<HomeSelector />} />

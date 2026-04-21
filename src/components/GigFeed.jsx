@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, } from "react";
 import { db } from "../config/firebase";
-// import { faker } from "@faker-js/faker";
 import { format, parse } from 'date-fns';
 import {
   addDoc,
@@ -247,32 +246,8 @@ const recommendations = useMemo(() => {
     
 }, [publicGigs, currentUser]); 
 
-  // const addToCalendar = async (gig) => {
-  //   if (!currentUser) return toast.error("Please log in first.");
-  //   const eventDate = toDate(gig.date);
-  //   if (!eventDate) return toast.error("Invalid date.");
-
-  //   try {
-  //     await addDoc(collection(db, "calendarGigs"), {
-  //       userId: currentUser.uid,
-  //       title: gig.title ?? "",
-  //       venue: gig.venue ?? "",
-  //       pay: gig.pay ?? 0,
-  //       date: eventDate,
-  //       startTime: gig.startTime ?? "09:00",
-  //       endTime: gig.endTime ?? "10:00",
-  //       isFavorite: false,
-  //       sourceGigId: gig.id,
-  //       createdAt: new Date(),
-  //     });
-  //     toast.success("Added to your calendar!");
-  //   } catch (err) {
-  //     console.error(err);
-  //     toast.error("Failed to add to calendar.");
-  //   }
-  // };
-
-  const handleApply = async (gig) => {
+  
+ const handleApply = async (gig) => {
     if (!currentUser) return toast.error("Please log in to apply");
     if (isSubmitting) return; 
     if (appliedGigIds.has(gig.id)) return toast.error("You already applied to this gig!");
@@ -373,41 +348,6 @@ const handleDelete = (item) => {
       }
     }
   };
-
-
-// const seedGigs = async (count = 10) => {
-//   const TARGET_UID = "1RNsDeNz7nPWWAoW5kiGBMFiYKl1"; 
-
-//   const seedToast = toast.loading(`Generating ${count} professional gigs...`);
-//   const genres = ["Rock", "Jazz", "Hip Hop", "Acoustic", "Metal", "Indie", "EDM"];
-//   const eventTypes = ["Showcase", "Live", "Festival", "Night", "Performance"];
-
-//   try {
-//     for (let i = 0; i < count; i++) {
-//       const randomGenre = faker.helpers.arrayElement(genres);
-//       const randomType = faker.helpers.arrayElement(eventTypes);
-//       const randomAdj = faker.commerce.productAdjective();
-
-//       await addDoc(collection(db, "gigs"), {
-//         // Example output: "Rock Showcase: Incredible Performance"
-//         title: `${randomGenre} ${randomType}: ${randomAdj} Set`,
-//         venue: "Venue Beta", 
-//         venueUid: TARGET_UID, 
-//         pay: faker.number.int({ min: 100, max: 800 }),
-//         date: faker.date.future(),
-//         startTime: "20:00",
-//         endTime: "23:00",
-//         targetGenre: randomGenre,
-//         description: faker.lorem.paragraph(),
-//         createdAt: new Date(),
-//       });
-//     }
-//     toast.success("Unique gigs seeded successfully!", { id: seedToast });
-//   } catch (err) {
-//     console.error("Seeding error:", err);
-//     toast.error("Failed to seed. Check the console.", { id: seedToast });
-//   }
-// };
 
   if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
 
@@ -642,12 +582,6 @@ const handleDelete = (item) => {
                   >
                     Details
                   </button>
-
-                  {/* {mode === 'artist' && !isPersonal && (
-                    <button onClick={() => addToCalendar(gig)} className="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg text-sm font-semibold">
-                      Add to Calendar
-                    </button>
-                  )} */}
 
                   {(isPersonal || (mode === 'venue' && currentUser?.uid === gig.venueUid) || mode === 'artist-managed') && (
                     <button 

@@ -27,7 +27,7 @@ function Navbar() {
               <Link to="/dashboard" className="text-white transition-colors duration-300 hover:text-blue-400">Dashboard</Link>
               <Link to="/profile" className="text-white transition-colors duration-300 hover:text-blue-400">Profile</Link>
               <Link to="/calendar" className="text-white transition-colors duration-300 hover:text-blue-400">Calendar</Link>
-              
+
               {currentUser.role === 'venue' && (
                 <Link to="/create-gig" className="text-white transition-colors duration-300 hover:text-blue-400">
                   Post Gig

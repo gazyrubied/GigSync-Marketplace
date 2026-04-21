@@ -1,3 +1,4 @@
+/* eslint-env jest, mocha */
 /**
  * UNIT TEST: Authentication Logic
  * Testing the regex and validation rules from SignUp.jsx
