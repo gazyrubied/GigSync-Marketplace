@@ -143,6 +143,7 @@ export default function Profile() {
             className="w-full p-2 rounded bg-gray-700" 
             value={displayName} 
             onChange={(e) => setDisplayName(e.target.value)} 
+            maxLength={50}
             required
           />
         </div>
@@ -175,6 +176,7 @@ export default function Profile() {
                   className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none cursor-pointer" 
                   value={genre} 
                   onChange={(e) => setGenre(e.target.value)}
+                  maxLength={50}
                 >
                   <option value="">Select Genre</option>
                   <option value="Rock">Rock</option>
@@ -222,6 +224,7 @@ export default function Profile() {
                 className="w-full p-2 rounded bg-gray-700 h-16 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
                 value={backline} 
                 onChange={(e) => setBackline(e.target.value)} 
+                maxLength={30}
                 placeholder="e.g. Drum kit (bring cymbals/snare), Bass Amp provided..." 
               />
             </div>
@@ -232,6 +235,7 @@ export default function Profile() {
                 className="w-full p-2 rounded bg-gray-700 h-16 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
                 value={loadIn} 
                 onChange={(e) => setLoadIn(e.target.value)} 
+                maxLength={50}
                 placeholder="e.g. Load in through the alley door behind the kitchen. Arrive 2 hours prior to set." 
               />
             </div>

@@ -549,7 +549,7 @@ const handleDelete = (item) => {
                   <div className="flex justify-between items-start mb-4 gap-3">
                     <div className="flex flex-col flex-1 min-w-0">
                       <h2 className="text-xl font-bold text-blue-400 truncate">
-                        {isPersonal && gig.isFavorite ? "★ " : ""}{gig.title}
+                        {isPersonal && gig.isFavorite ? "★ " : ""}{gig.title || gig.gigTitle}
                       </h2>
                       {mode === 'artist' && appliedGigIds.has(gig.id) && (
                         <span className="w-fit mt-1 text-[10px] uppercase font-black px-2 py-0.5 rounded-md bg-blue-600/20 text-blue-400 border border-blue-500/30">
@@ -619,7 +619,7 @@ const handleDelete = (item) => {
       {selectedGig && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-fadeIn">
           <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 max-w-lg w-full shadow-2xl text-white max-h-[90vh] overflow-y-auto">
-            <h2 className="text-3xl font-bold text-blue-400 mb-2">{selectedGig.title}</h2>
+            <h2 className="text-3xl font-bold text-blue-400 mb-2">{selectedGig.title || selectedGig.gigTitle}</h2>
             
             <div className="flex items-center gap-3 mb-6">
               <p className="text-gray-400">{selectedGig.venue} • ${selectedGig.pay}</p>
