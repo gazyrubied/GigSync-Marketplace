@@ -14,10 +14,11 @@ function Navbar() {
   };
 
   return (
-    <nav className="bg-gray-900/80 backdrop-blur-md p-4 text-white sticky top-0 z-50 border-b border-white/10 shadow-xl">
+    <nav className="bg-[#0B1120]/80 backdrop-blur-md px-6 py-4 text-white sticky top-0 z-50">
       <div className="flex justify-between items-center max-w-7xl mx-auto">
-        <Link to="/" className="text-2xl font-bold text-white transition-colors duration-300 hover:text-blue-400">
-          GigSync
+        <Link to="/" className="text-2xl tracking-tighter hover:opacity-80 transition-opacity">
+          <span className="font-black text-white">Gig</span>
+          <span className="font-black text-blue-500">Sync</span>
         </Link>
 
         {/* Desktop Navigation */}
@@ -63,6 +64,7 @@ function Navbar() {
       </div>
 
       {/* Mobile Navigation */}
+
       <div className={`${menuOpen ? "block" : "hidden"} md:hidden mt-4 pb-4 border-t border-gray-700 pt-4`}>
         {currentUser ? (
           <div className="flex flex-col space-y-1">

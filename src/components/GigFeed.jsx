@@ -89,6 +89,9 @@ const [maxPay, setMaxPay] = useState(() =>
 const [dateRange, setDateRange] = useState(() => 
   sessionStorage.getItem('gig_dateRange') || "any"
 );
+const [timeOfDay, setTimeOfDay] = useState(() => 
+    sessionStorage.getItem('gig_timeOfDay') || "any"
+  );
 
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
@@ -100,6 +103,7 @@ const [dateRange, setDateRange] = useState(() =>
   sessionStorage.setItem('gig_minPay', minPay);
   sessionStorage.setItem('gig_maxPay', maxPay);
   sessionStorage.setItem('gig_dateRange', dateRange);
+  sessionStorage.setItem('gig_timeOfDay', timeOfDay);
 }, [minPay, maxPay, dateRange]);
 
 
@@ -189,7 +193,17 @@ const [dateRange, setDateRange] = useState(() =>
       }
       const gd = toDate(g.date);
       if (!gd) return false;
-      return gigInDateRange(gd, dateRange);
+      if (!gigInDateRange(gd, dateRange)) return false;
+
+      if (timeOfDay !== "any" && g.startTime) {
+        const hour = parseInt(g.startTime.split(":")[0], 10);
+        if (timeOfDay === "morning" && (hour < 5 || hour >= 12)) return false;
+        if (timeOfDay === "afternoon" && (hour < 12 || hour >= 17)) return false;
+        if (timeOfDay === "evening" && (hour < 17 || hour >= 21)) return false;
+        if (timeOfDay === "night" && (hour >= 5 && hour < 21)) return false;
+      }
+
+      return true;
     });
 
     combined.sort((a, b) => {
@@ -213,18 +227,20 @@ const [dateRange, setDateRange] = useState(() =>
     let earned = 0;
     let potential = 0;
     let totalCount = 0;
+    let confirmedCount = 0;
     items.forEach(gig => {
       const gigPay = Number(gig.pay || 0);
       totalCount++;
       
       if (gig.status === 'confirmed') {
         earned += gigPay; 
+        confirmedCount++;
       } else if (gig.status === 'pending' || gig.status === 'applied') {
         potential += gigPay; 
       }
     });
 
-    const avg = totalCount > 0 ? Math.round((earned + potential) / totalCount) : 0;
+    const avg = confirmedCount > 0 ? Math.round(earned / confirmedCount) : 0;
 
     return { earned, potential, avg, count: totalCount };
   }, [items, mode]);
@@ -352,7 +368,7 @@ const handleDelete = (item) => {
   if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
 
   return (
-    <div className="max-w-6xl mx-auto mt-10 p-4">
+    <div className="max-w-6xl mx-auto pt-6 px-4 pb-4">
       <h1 className="text-4xl font-bold mb-8 text-center text-white">
         {mode === 'venue' ? 'Managed Gigs' : mode === 'artist-managed' ? 'My Applications' : 'Gig Feed'}
       </h1>
@@ -415,14 +431,15 @@ const handleDelete = (item) => {
       <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400">Search Filters</h2>
     </div>
     <button
-      onClick={() => { setMinPay(0); setMaxPay(""); setDateRange("any"); }}
-     className="bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-colors shadow-md active:scale-95"
+      onClick={() => { setMinPay(0); setMaxPay(""); setDateRange("any"); setTimeOfDay("any"); }}
+      className="bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-colors shadow-md active:scale-95"
     >
       Clear 
     </button>
   </div>
 
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-2">
+    
     <div className="space-y-1.5">
       <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Min Pay</label>
       <select
@@ -433,6 +450,12 @@ const handleDelete = (item) => {
         <option value={0}>Any Amount</option>
         {[50, 100, 200, 500].map(val => <option key={val} value={val}>${val}+</option>)}
       </select>
+      <button
+        onClick={() => minPay === 100 ? setMinPay(0) : setMinPay(100)}
+        className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${minPay === 100 ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+      >
+        $100+ GIGS
+      </button>
     </div>
 
     <div className="space-y-1.5">
@@ -445,6 +468,12 @@ const handleDelete = (item) => {
         <option value="">No Limit</option>
         {[100, 200, 500, 1000].map(val => <option key={val} value={val}>Up to ${val}</option>)}
       </select>
+    <button
+        onClick={() => setMaxPay("")}
+        className={`mt-auto px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${maxPay === "" ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+      >
+        NO LIMIT
+      </button>
     </div>
 
     <div className="space-y-1.5">
@@ -458,6 +487,33 @@ const handleDelete = (item) => {
         <option value="7">Next 7 Days</option>
         <option value="30">Next 30 Days</option>
       </select>
+      <button
+        onClick={() => dateRange === '7' ? setDateRange("any") : setDateRange("7")}
+        className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${dateRange === '7' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+      >
+        THIS WEEK
+      </button>
+    </div>
+
+    <div className="space-y-1.5">
+      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Time of Day</label>
+      <select
+        value={timeOfDay}
+        onChange={(e) => setTimeOfDay(e.target.value)}
+        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+      >
+        <option value="any">Any Time</option>
+        <option value="morning">Morning (Before 12pm)</option>
+        <option value="afternoon">Afternoon (12pm - 5pm)</option>
+        <option value="evening">Evening (5pm - 9pm)</option>
+        <option value="night">Night (After 9pm)</option>
+      </select>
+      <button
+        onClick={() => timeOfDay === 'evening' ? setTimeOfDay("any") : setTimeOfDay("evening")}
+        className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${timeOfDay === 'evening' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+      >
+        EVENING GIGS
+      </button>
     </div>
 
     <div className="space-y-1.5">
@@ -476,25 +532,6 @@ const handleDelete = (item) => {
           Pay
         </button>
       </div>
-    </div>
-  </div>
-
-  <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-white/5">
-    <span className="text-[9px] font-black text-gray-600 uppercase tracking-widest">Shortcuts:</span>
-    
-    <div className="flex gap-2">
-      <button
-        onClick={() => { setMinPay(100); setMaxPay(""); }}
-        className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all ${minPay === 100 ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-transparent border-white/10 text-gray-500 hover:border-white/30'}`}
-      >
-        $100+ GIGS
-      </button>
-      <button
-        onClick={() => setDateRange("7")}
-        className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-all ${dateRange === '7' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-transparent border-white/10 text-gray-500 hover:border-white/30'}`}
-      >
-        This Week
-      </button>
     </div>
   </div>
 </div>

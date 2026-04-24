@@ -67,7 +67,7 @@ function App() {
           
           <div className="min-h-screen w-full bg-gray-900 text-white">
             <Navbar />
-            <main className="p-4 w-full max-w-7xl mx-auto">
+            <main className="w-full">
               <Routes>
                 <Route path="/create-gig" element={<CreateGig />} />
                 <Route path="/post-gig" element={<CreateGig />} /> 
