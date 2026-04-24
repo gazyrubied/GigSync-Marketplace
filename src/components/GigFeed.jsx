@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { db } from "../config/firebase";
 import { format, parse } from 'date-fns';
 import {
@@ -10,7 +10,6 @@ import {
   onSnapshot,
   query,
   where,
-
 } from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
 import { normalizeCalendarGig } from "../utils/calendarUtils";
@@ -80,19 +79,20 @@ export default function GigFeed({ mode }) {
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState("date");
   
- const [minPay, setMinPay] = useState(() => 
-  Number(sessionStorage.getItem('gig_minPay')) || 0
-);
-const [maxPay, setMaxPay] = useState(() => 
-  sessionStorage.getItem('gig_maxPay') || ""
-);
-const [dateRange, setDateRange] = useState(() => 
-  sessionStorage.getItem('gig_dateRange') || "any"
-);
-const [timeOfDay, setTimeOfDay] = useState(() => 
+  const [minPay, setMinPay] = useState(() => 
+    Number(sessionStorage.getItem('gig_minPay')) || 0
+  );
+  const [maxPay, setMaxPay] = useState(() => 
+    sessionStorage.getItem('gig_maxPay') || ""
+  );
+  const [dateRange, setDateRange] = useState(() => 
+    sessionStorage.getItem('gig_dateRange') || "any"
+  );
+  const [timeOfDay, setTimeOfDay] = useState(() => 
     sessionStorage.getItem('gig_timeOfDay') || "any"
   );
-
+  
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedGig, setSelectedGig] = useState(null);
   const [venueDetails, setVenueDetails] = useState(null);
   const [loadingVenue, setLoadingVenue] = useState(false);
@@ -100,12 +100,11 @@ const [timeOfDay, setTimeOfDay] = useState(() =>
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-  sessionStorage.setItem('gig_minPay', minPay);
-  sessionStorage.setItem('gig_maxPay', maxPay);
-  sessionStorage.setItem('gig_dateRange', dateRange);
-  sessionStorage.setItem('gig_timeOfDay', timeOfDay);
-}, [minPay, maxPay, dateRange]);
-
+    sessionStorage.setItem('gig_minPay', minPay);
+    sessionStorage.setItem('gig_maxPay', maxPay);
+    sessionStorage.setItem('gig_dateRange', dateRange);
+    sessionStorage.setItem('gig_timeOfDay', timeOfDay);
+  }, [minPay, maxPay, dateRange, timeOfDay]);
 
   useEffect(() => {
     const collectionName = mode === "artist-managed" ? "applications" : "gigs";
@@ -135,20 +134,20 @@ const [timeOfDay, setTimeOfDay] = useState(() =>
   }, [currentUser, mode]);
 
   useEffect(() => {
-  if (!currentUser) return;
-  
-  const q = query(
-    collection(db, "applications"), 
-    where("artistId", "==", currentUser.uid)
-  );
+    if (!currentUser) return;
+    
+    const q = query(
+      collection(db, "applications"), 
+      where("artistId", "==", currentUser.uid)
+    );
 
-  const unsub = onSnapshot(q, (snap) => {
-    const ids = new Set(snap.docs.map(doc => doc.data().gigId));
-    setAppliedGigIds(ids);
-  });
+    const unsub = onSnapshot(q, (snap) => {
+      const ids = new Set(snap.docs.map(doc => doc.data().gigId));
+      setAppliedGigIds(ids);
+    });
 
-  return () => unsub();
-}, [currentUser]);
+    return () => unsub();
+  }, [currentUser]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -186,6 +185,7 @@ const [timeOfDay, setTimeOfDay] = useState(() =>
     let combined = [...personal, ...pub];
 
     combined = combined.filter((g) => {
+      if (mode === 'artist-managed') return true;
       const pay = Number(g.pay ?? 0);
       if (minPay > 0 && pay < minPay) return false;
       if (maxPay !== "" && !Number.isNaN(Number(maxPay)) && pay > Number(maxPay)) {
@@ -193,10 +193,20 @@ const [timeOfDay, setTimeOfDay] = useState(() =>
       }
       const gd = toDate(g.date);
       if (!gd) return false;
+      
+      const today = startOfDay(new Date());
+      if (gd < today) return false;
+
       if (!gigInDateRange(gd, dateRange)) return false;
 
-      if (timeOfDay !== "any" && g.startTime) {
-        const hour = parseInt(g.startTime.split(":")[0], 10);
+      if (timeOfDay !== "any") {
+        const startStr = g.startTime ?? "09:00"; 
+        
+        let hour = parseInt(startStr.split(":")[0], 10);
+        
+        if (startStr.toLowerCase().includes("pm") && hour < 12) hour += 12;
+        if (startStr.toLowerCase().includes("am") && hour === 12) hour = 0;
+
         if (timeOfDay === "morning" && (hour < 5 || hour >= 12)) return false;
         if (timeOfDay === "afternoon" && (hour < 12 || hour >= 17)) return false;
         if (timeOfDay === "evening" && (hour < 17 || hour >= 21)) return false;
@@ -219,7 +229,7 @@ const [timeOfDay, setTimeOfDay] = useState(() =>
     });
 
     return combined;
-  }, [publicGigs, personalGigs, minPay, maxPay, dateRange, sortBy]);
+  }, [publicGigs, personalGigs, minPay, maxPay, dateRange, timeOfDay, sortBy, mode]);
 
   const stats = useMemo(() => {
     if (mode !== 'artist-managed') return { earned: 0, potential: 0, avg: 0, count: 0 };
@@ -250,20 +260,16 @@ const [timeOfDay, setTimeOfDay] = useState(() =>
     [publicGigs, personalGigs]
   );
 
-const recommendations = useMemo(() => {
- 
-  const myGenre = currentUser?.genre || ""; 
+  const recommendations = useMemo(() => {
+    const myGenre = currentUser?.genre || ""; 
+    if (!myGenre) return []; 
 
-  if (!myGenre) return []; 
+    return publicGigs
+      .filter(gig => gig.targetGenre === myGenre)
+      .slice(0, 3); 
+  }, [publicGigs, currentUser]); 
 
-  return publicGigs
-    .filter(gig => gig.targetGenre === myGenre)
-    .slice(0, 3); 
-    
-}, [publicGigs, currentUser]); 
-
-  
- const handleApply = async (gig) => {
+  const handleApply = async (gig) => {
     if (!currentUser) return toast.error("Please log in to apply");
     if (isSubmitting) return; 
     if (appliedGigIds.has(gig.id)) return toast.error("You already applied to this gig!");
@@ -290,7 +296,6 @@ const recommendations = useMemo(() => {
         endTime: gig.endTime
       });
       toast.success("Application sent!", { id: toastId });
-      setSelectedGig(null); 
     } catch (err) {
       console.error(err);
       toast.error("Failed to send application", { id: toastId });
@@ -299,52 +304,54 @@ const recommendations = useMemo(() => {
     }
   };
 
-const handleDelete = (item) => {
-  const isPersonal = item._source === "personal";
-  const collectionName = isPersonal 
-    ? "calendarGigs" 
-    : (mode === "artist-managed" ? "applications" : "gigs");
+ const handleDelete = (item) => {
+    const isPersonal = item._source === "personal";
+    const collectionName = isPersonal 
+      ? "calendarGigs" 
+      : (mode === "artist-managed" ? "applications" : "gigs");
 
-  toast((t) => (
-    <div className="flex items-center justify-between gap-8 bg-gray-900 border border-white/15 px-6 py-3 rounded-full shadow-2xl min-w-[340px]">
-      <span className="text-sm font-black uppercase tracking-[0.2em] text-red-500">
-        Delete?
-      </span>
-      
-      <div className="flex gap-6 items-center">
-        <button
-          onClick={() => toast.dismiss(t.id)}
-          className="text-xs font-bold uppercase text-gray-500 hover:text-white transition-colors tracking-widest"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={async () => {
-            toast.dismiss(t.id); 
-            const deleteToast = toast.loading("Removing...");
-            try {
-              await deleteDoc(doc(db, collectionName, item.id));
-              
-              if (selectedGig?.id === item.id) setSelectedGig(null);
-              
-              toast.success("Deleted", { id: deleteToast });
-            } catch (err) {
-              console.error("Delete error:", err);
-              toast.error("Failed", { id: deleteToast });
-            }
-          }}
-          className="text-xs font-black uppercase text-red-500 hover:text-red-400 transition-colors tracking-widest"
-        >
-          Confirm
-        </button>
+    toast((t) => (
+      <div className="flex items-center gap-4 bg-gray-900 border border-red-500/30 p-3 rounded-2xl shadow-2xl w-max">
+        
+        <div className="flex flex-col shrink-0 pl-2">
+          <p className="text-sm font-bold text-white whitespace-nowrap">Undo Application?</p>
+          <p className="text-[10px] font-medium text-gray-400 mt-0.5 whitespace-nowrap">
+            This action cannot be undone.
+          </p>
+        </div>
+        
+        <div className="flex items-center gap-2 border-l border-white/10 pl-4 shrink-0">
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 text-xs font-bold text-gray-300 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={async () => {
+              toast.dismiss(t.id); 
+              const deleteToast = toast.loading("Removing...");
+              try {
+                await deleteDoc(doc(db, collectionName, item.id));
+                if (selectedGig?.id === item.id) setSelectedGig(null);
+                toast.success("Deleted", { id: deleteToast });
+              } catch (err) {
+                console.error("Delete error:", err);
+                toast.error("Failed", { id: deleteToast });
+              }
+            }}
+            className="px-4 py-1.5 text-xs font-bold text-white bg-red-600 hover:bg-red-500 rounded-lg transition-colors shadow-lg shadow-red-900/20"
+          >
+            Confirm
+          </button>
+        </div>
       </div>
-    </div>
-  ), { 
-    duration: Infinity, 
-    position: 'bottom-center', 
-    style: { background: 'transparent', boxShadow: 'none', padding: 0 } 
-  });
-};
+    ), { 
+      duration: Infinity, 
+      position: 'bottom-center', 
+      style: { background: 'transparent', boxShadow: 'none', padding: 0, border: 'none', maxWidth: '1000px'} 
+    });
+  };
 
   const handleViewDetails = async (gig) => {
     setSelectedGig(gig);
@@ -387,7 +394,6 @@ const handleDelete = (item) => {
             <h2 className="text-3xl font-bold text-white mt-1">
               ${stats.avg.toLocaleString()}
             </h2>
-            <p className="text-gray-500 text-xs mt-1 italic">Across {stats.count} gigs</p>
           </div>
           
           <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
@@ -399,142 +405,175 @@ const handleDelete = (item) => {
         </div>
       )}
 
-{mode === 'artist' && recommendations.length > 0 && (
-      <div className="mb-10 p-6 bg-gray-900/40 rounded-3xl">
-        <div className="flex items-center gap-3 mb-5 ml-2">
-        <div className="w-1 h-4 bg-blue-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"></div>
-        <h2 className="text-sm font-black tracking-widest text-blue-400">
-            Gigs Suggested for you
-          </h2>
+      {mode === 'artist' && recommendations.length > 0 && (
+        <div className="mb-10 p-6 bg-gray-900/40 rounded-3xl">
+          <div className="flex items-center gap-3 mb-5 ml-2">
+          <div className="w-1 h-4 bg-blue-600 rounded-full shadow-[0_0_10px_rgba(37,99,235,0.5)]"></div>
+          <h2 className="text-sm font-black tracking-widest text-blue-400">
+              Gigs Suggested for you
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {recommendations.map(gig => (
+              <div key={gig.id} className="bg-gray-900/50 p-4 rounded-2xl border border-white/5">
+                <h3 className="text-white font-bold text-sm truncate">{gig.title}</h3>
+                <p className="text-blue-500 text-[10px] font-bold mt-1">{gig.targetGenre}</p>
+                <button 
+                  onClick={() => handleViewDetails(gig)}
+                  className="mt-3 w-full py-1.5 bg-blue-600 text-white text-[10px] font-bold rounded-lg uppercase transition-transform active:scale-95"
+                >
+                  View Match
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {recommendations.map(gig => (
-            <div key={gig.id} className="bg-gray-900/50 p-4 rounded-2xl border border-white/5">
-              <h3 className="text-white font-bold text-sm truncate">{gig.title}</h3>
-              <p className="text-blue-500 text-[10px] font-bold  mt-1">{gig.targetGenre}</p>
-              <button 
-                onClick={() => handleViewDetails(gig)}
-                className="mt-3 w-full py-1.5 bg-blue-600 text-white text-[10px] font-bold rounded-lg uppercase transition-transform active:scale-95"
-              >
-                View Match
-              </button>
-            </div>
-          ))}
+      )}
+
+      <div className={`mb-10 px-6 rounded-3xl bg-gray-900/40 border border-white/10 backdrop-blur-md shadow-2xl transition-all duration-300 ${filtersOpen ? 'py-6' : 'py-4'}`}>
+        <div className={`flex items-center justify-between ${filtersOpen ? 'mb-4' : ''}`}>
+          <button 
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className="flex items-center gap-3 group focus:outline-none"
+          >
+            <div className="w-1.5 h-6 bg-blue-600 rounded-full group-hover:bg-blue-400 transition-colors"></div>
+            <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400 group-hover:text-white transition-colors flex items-center gap-2">
+              {mode === 'artist-managed' ? 'Sort Applications' : 'Search Filters'}
+              <span className={`transform transition-transform duration-300 ${filtersOpen ? 'rotate-180' : ''}`}>
+                ▼
+              </span>
+            </h2>
+          </button>
+          
+          {mode !== 'artist-managed' && filtersOpen && (
+            <button
+              onClick={() => { setMinPay(0); setMaxPay(""); setDateRange("any"); setTimeOfDay("any"); }}
+              className="bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-colors shadow-md active:scale-95"
+            >
+              Clear 
+            </button>
+          )}
         </div>
+
+        {filtersOpen && (
+          <div className="mt-6 border-t border-white/5 pt-6">
+            {mode === 'artist-managed' ? (
+              <div className="flex items-center">
+                <div className="flex bg-black/40 p-1 rounded-xl border border-white/5 h-[42px] w-full max-w-sm">
+                  <button 
+                    onClick={() => setSortBy("date")}
+                    className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'date' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                  >
+                    Sort by Date
+                  </button>
+                  <button 
+                    onClick={() => setSortBy("pay")}
+                    className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'pay' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                  >
+                    Sort by Pay
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-2">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Min Pay</label>
+                  <select
+                    value={minPay}
+                    onChange={(e) => setMinPay(Number(e.target.value))}
+                    className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+                  >
+                    <option value={0}>Any Amount</option>
+                    {[50, 100, 200, 500].map(val => <option key={val} value={val}>${val}+</option>)}
+                  </select>
+                  <button
+                    onClick={() => minPay === 100 ? setMinPay(0) : setMinPay(100)}
+                    className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${minPay === 100 ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+                  >
+                    $100+ GIGS
+                  </button>
+                </div>
+
+                <div className="space-y-1.5 flex flex-col h-full">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Max Pay</label>
+                  <select
+                    value={maxPay}
+                    onChange={(e) => setMaxPay(e.target.value)}
+                    className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+                  >
+                    <option value="">No Limit</option>
+                    {[100, 200, 500, 1000].map(val => <option key={val} value={val}>Up to ${val}</option>)}
+                  </select>
+                  <button
+                    onClick={() => maxPay === 100 ? setMaxPay("") : setMaxPay(100)}
+                    className={`mt-auto px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${maxPay === 100 ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+                  >
+                    UNDER $100
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Timeframe</label>
+                  <select
+                    value={dateRange}
+                    onChange={(e) => setDateRange(e.target.value)}
+                    className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+                  >
+                    <option value="any">Any Time</option>
+                    <option value="7">Next 7 Days</option>
+                    <option value="30">Next 30 Days</option>
+                  </select>
+                  <button
+                    onClick={() => dateRange === '7' ? setDateRange("any") : setDateRange("7")}
+                    className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${dateRange === '7' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+                  >
+                    THIS WEEK
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Time of Day</label>
+                  <select
+                    value={timeOfDay}
+                    onChange={(e) => setTimeOfDay(e.target.value)}
+                    className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
+                  >
+                    <option value="any">Any Time</option>
+                    <option value="morning">Morning (Before 12pm)</option>
+                    <option value="afternoon">Afternoon (12pm - 5pm)</option>
+                    <option value="evening">Evening (5pm - 9pm)</option>
+                    <option value="night">Night (After 9pm)</option>
+                  </select>
+                  <button
+                    onClick={() => timeOfDay === 'evening' ? setTimeOfDay("any") : setTimeOfDay("evening")}
+                    className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${timeOfDay === 'evening' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
+                  >
+                    EVENING GIGS
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase ml-1 text-center block">Sort Results</label>
+                  <div className="flex bg-black/40 p-1 rounded-xl border border-white/5 h-[42px]">
+                    <button 
+                      onClick={() => setSortBy("date")}
+                      className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'date' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                      Date
+                    </button>
+                    <button 
+                      onClick={() => setSortBy("pay")}
+                      className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'pay' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                      Pay
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
-     )}
-
-<div className="mb-10 p-6 rounded-3xl bg-gray-900/40 border border-white/10 backdrop-blur-md shadow-2xl">
-  <div className="flex items-center justify-between mb-6">
-    <div className="flex items-center gap-3">
-      <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-      <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400">Search Filters</h2>
-    </div>
-    <button
-      onClick={() => { setMinPay(0); setMaxPay(""); setDateRange("any"); setTimeOfDay("any"); }}
-      className="bg-blue-600 hover:bg-blue-700 text-white text-[9px] font-bold uppercase tracking-wider px-4 py-2 rounded-lg transition-colors shadow-md active:scale-95"
-    >
-      Clear 
-    </button>
-  </div>
-
-  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-2">
-    
-    <div className="space-y-1.5">
-      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Min Pay</label>
-      <select
-        value={minPay}
-        onChange={(e) => setMinPay(Number(e.target.value))}
-        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
-      >
-        <option value={0}>Any Amount</option>
-        {[50, 100, 200, 500].map(val => <option key={val} value={val}>${val}+</option>)}
-      </select>
-      <button
-        onClick={() => minPay === 100 ? setMinPay(0) : setMinPay(100)}
-        className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${minPay === 100 ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
-      >
-        $100+ GIGS
-      </button>
-    </div>
-
-    <div className="space-y-1.5">
-      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Max Pay</label>
-      <select
-        value={maxPay}
-        onChange={(e) => setMaxPay(e.target.value)}
-        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
-      >
-        <option value="">No Limit</option>
-        {[100, 200, 500, 1000].map(val => <option key={val} value={val}>Up to ${val}</option>)}
-      </select>
-    <button
-        onClick={() => setMaxPay("")}
-        className={`mt-auto px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${maxPay === "" ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
-      >
-        NO LIMIT
-      </button>
-    </div>
-
-    <div className="space-y-1.5">
-      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Timeframe</label>
-      <select
-        value={dateRange}
-        onChange={(e) => setDateRange(e.target.value)}
-        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
-      >
-        <option value="any">Any Time</option>
-        <option value="7">Next 7 Days</option>
-        <option value="30">Next 30 Days</option>
-      </select>
-      <button
-        onClick={() => dateRange === '7' ? setDateRange("any") : setDateRange("7")}
-        className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${dateRange === '7' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
-      >
-        THIS WEEK
-      </button>
-    </div>
-
-    <div className="space-y-1.5">
-      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Time of Day</label>
-      <select
-        value={timeOfDay}
-        onChange={(e) => setTimeOfDay(e.target.value)}
-        className="w-full bg-gray-950/50 border border-white/5 rounded-xl px-4 py-2.5 text-sm text-white focus:border-blue-500 outline-none transition-all cursor-pointer"
-      >
-        <option value="any">Any Time</option>
-        <option value="morning">Morning (Before 12pm)</option>
-        <option value="afternoon">Afternoon (12pm - 5pm)</option>
-        <option value="evening">Evening (5pm - 9pm)</option>
-        <option value="night">Night (After 9pm)</option>
-      </select>
-      <button
-        onClick={() => timeOfDay === 'evening' ? setTimeOfDay("any") : setTimeOfDay("evening")}
-        className={`mt-2 px-3 py-1 w-full rounded-lg text-[10px] font-bold border transition-all ${timeOfDay === 'evening' ? 'bg-blue-500/10 border-blue-500 text-blue-400' : 'bg-white/5 border-white/10 text-gray-300 hover:bg-white/10 hover:text-white'}`}
-      >
-        EVENING GIGS
-      </button>
-    </div>
-
-    <div className="space-y-1.5">
-      <label className="text-[10px] font-bold text-gray-500 uppercase ml-1 text-center block">Sort Results</label>
-      <div className="flex bg-black/40 p-1 rounded-xl border border-white/5 h-[42px]">
-        <button 
-          onClick={() => setSortBy("date")}
-          className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'date' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
-        >
-          Date
-        </button>
-        <button 
-          onClick={() => setSortBy("pay")}
-          className={`flex-1 rounded-lg text-xs font-bold transition-all ${sortBy === 'pay' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
-        >
-          Pay
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center mt-20 p-10 bg-gray-800/50 border-2 border-dashed border-gray-700 rounded-3xl text-center">
@@ -558,6 +597,7 @@ const handleDelete = (item) => {
                 setMinPay(0);
                 setMaxPay("");
                 setDateRange("any");
+                setTimeOfDay("any");
               }}
               className="mb-8 rounded-lg bg-blue-600 px-6 py-2 text-sm font-semibold text-white hover:bg-blue-500"
             >
@@ -581,7 +621,7 @@ const handleDelete = (item) => {
             const isPersonal = gig._source === "personal";
 
             return (
-              <div key={`${gig._source}-${gig.id}`} className="bg-gray-800 p-6 rounded-xl border border-gray-700 hover:border-blue-500 transition shadow-lg flex flex-col justify-between">
+              <div key={`${gig._source}-${gig.id}`} className="bg-gray-800/80 p-6 rounded-xl border border-white/5 hover:border-white/20 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
                 <div>
                   <div className="flex justify-between items-start mb-4 gap-3">
                     <div className="flex flex-col flex-1 min-w-0">
@@ -612,9 +652,9 @@ const handleDelete = (item) => {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-4 border-t border-gray-700">
+                <div className="flex flex-wrap gap-2 pt-4 border-t border-white/10">
                   <button 
-                    className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg text-sm font-semibold" 
+                    className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg text-sm font-semibold transition-colors" 
                     onClick={() => handleViewDetails(gig)}
                   >
                     Details
@@ -652,7 +692,6 @@ const handleDelete = (item) => {
         </div>
       )}
       
-
       {selectedGig && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-fadeIn">
           <div className="bg-gray-800 border border-gray-700 rounded-2xl p-8 max-w-lg w-full shadow-2xl text-white max-h-[90vh] overflow-y-auto">
@@ -660,15 +699,17 @@ const handleDelete = (item) => {
             
             <div className="flex items-center gap-3 mb-6">
               <p className="text-gray-400">{selectedGig.venue} • ${selectedGig.pay}</p>
-              <button 
-                onClick={() => {
-                  setSelectedGig(null);
-                  navigate(`/venue/${selectedGig.venueUid}`); 
-                }}
-                className="bg-gray-700 hover:bg-gray-600 text-xs text-white px-3 py-1 rounded-full font-bold transition"
-              >
-                View Venue Profile
-              </button>
+              {!loadingVenue && venueDetails && (
+                <button 
+                  onClick={() => {
+                    setSelectedGig(null);
+                    navigate(`/venue/${selectedGig.venueUid}`); 
+                  }}
+                  className="bg-gray-700 hover:bg-gray-600 text-xs text-white px-3 py-1 rounded-full font-bold transition"
+                >
+                  View Venue Profile
+                </button>
+              )}
             </div>
             
             <div className="space-y-4 text-gray-300 mb-6 border-t border-gray-700 pt-6">
@@ -707,7 +748,6 @@ const handleDelete = (item) => {
                 <p className="text-gray-500 text-sm italic">Venue details unavailable.</p>
               )}
             </div>
-
             
             <div className="flex gap-3">
               <button 
