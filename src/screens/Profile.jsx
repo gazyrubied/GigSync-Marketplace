@@ -251,12 +251,23 @@ export default function Profile() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block mb-1 text-gray-300 text-sm">Max Capacity</label>
-                <input type="number" className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="e.g. 250" />
+                <input 
+                  type="number" 
+                  className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
+                  value={capacity} 
+                  onChange={(e) => setCapacity(e.target.value)} 
+                  placeholder="e.g. 250" 
+                />
               </div>
               <div>
                 <label className="block mb-1 text-gray-300 text-sm">PA System</label>
-                <input type="text" className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" value={paSystem} onChange={(e) => setPaSystem(e.target.value)} placeholder="e.g. In-house PA, 16ch mixer" />
-                maxLength={30}
+                <input 
+                  type="text" 
+                  className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
+                  value={paSystem} 
+                  onChange={(e) => setPaSystem(e.target.value)} 
+                  placeholder="e.g. In-house PA, 16ch mixer" 
+                />
               </div>
             </div>
 
