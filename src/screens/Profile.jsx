@@ -256,6 +256,7 @@ export default function Profile() {
               <div>
                 <label className="block mb-1 text-gray-300 text-sm">PA System</label>
                 <input type="text" className="w-full p-2 rounded bg-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" value={paSystem} onChange={(e) => setPaSystem(e.target.value)} placeholder="e.g. In-house PA, 16ch mixer" />
+                maxLength={30}
               </div>
             </div>
 
@@ -265,7 +266,6 @@ export default function Profile() {
                 className="w-full p-2 rounded bg-gray-700 h-16 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
                 value={backline} 
                 onChange={(e) => setBackline(e.target.value)} 
-                maxLength={60}
                 placeholder="e.g. Drum kit (bring cymbals/snare), Bass Amp provided..." 
               />
             </div>
@@ -276,7 +276,6 @@ export default function Profile() {
                 className="w-full p-2 rounded bg-gray-700 h-16 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none" 
                 value={loadIn} 
                 onChange={(e) => setLoadIn(e.target.value)} 
-                maxLength={60}
                 placeholder="e.g. Load in through the alley door behind the kitchen. Arrive 2 hours prior to set." 
               />
             </div>
