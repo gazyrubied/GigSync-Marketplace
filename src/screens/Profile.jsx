@@ -24,6 +24,7 @@ export default function Profile() {
   const [loadIn, setLoadIn] = useState("");      
   const [uploading] = useState(false);
   const [genre, setGenre] = useState("");
+  const [address, setAddress] = useState("");
   
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function Profile() {
 
       await setDoc(
         doc(db, "users", user.uid),
-        { displayName, city, state, bio, instruments, genre, social, photo, capacity, backline, paSystem, loadIn },
+        { displayName, city, state, bio, instruments, genre, social, photo, capacity, backline, paSystem, loadIn, address },
         { merge: true }
       );
 
@@ -111,13 +112,22 @@ export default function Profile() {
             className="relative cursor-pointer group"
             onClick={() => !uploading && fileInputRef.current.click()}
           >
-            <img 
-              src={photo || "https://via.placeholder.com/150"} 
-              alt="Profile" 
-              className={`w-32 h-32 rounded-full object-cover border-4 ${uploading ? 'border-yellow-500 animate-spin' : 'border-blue-500'} mb-2 shadow-lg transition-all group-hover:brightness-75`}
-            />
+            {photo ? (
+              <img 
+                src={photo} 
+                alt="Profile" 
+                className={`w-32 h-32 rounded-full object-cover border-4 ${uploading ? 'border-yellow-500 animate-spin' : 'border-blue-500'} mb-2 shadow-lg transition-all group-hover:brightness-75`}
+              />
+            ) : (
+              <div className={`w-32 h-32 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center border-4 ${uploading ? 'border-yellow-500 animate-spin' : 'border-blue-500'} mb-2 shadow-inner shadow-2xl transition-all group-hover:brightness-75`}>
+                <span className="text-5xl font-bold text-blue-400 opacity-80 uppercase">
+                  {displayName ? displayName.charAt(0) : '?'}
+                </span>
+              </div>
+            )}
+            
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-               <span className="text-xs font-bold bg-black/60 px-2 py-1 rounded">Edit Photo</span>
+               <span className="text-xs font-bold text-white bg-black/60 px-2 py-1 rounded uppercase tracking-wider">Edit</span>
             </div>
           </div>
 
@@ -140,7 +150,7 @@ export default function Profile() {
           </label>
           <input 
             type="text" 
-            className="w-full p-2 rounded bg-gray-700" 
+            className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none transition-colors" 
             value={displayName} 
             onChange={(e) => setDisplayName(e.target.value)} 
             maxLength={50}
@@ -148,20 +158,51 @@ export default function Profile() {
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block mb-1 text-gray-400 text-sm uppercase font-bold">Email</label>
-            <input type="email" className="w-full p-2 rounded bg-gray-700" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <div className="mb-2">
+          <label className="block mb-1 text-gray-400 text-sm uppercase font-bold">Email</label>
+          <input 
+            type="email" 
+            className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none transition-colors" 
+            value={email} 
+            onChange={(e) => setEmail(e.target.value)} 
+            maxLength={50}
+      
+          />
+        </div>
+
+        <div className="mb-4">
+          <label className="block mb-1 text-gray-400 text-sm uppercase font-bold tracking-widest">Street Address</label>
+          <input 
+            type="text" 
+            className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none transition-colors" 
+            value={address} 
+            onChange={(e) => setAddress(e.target.value)} 
+            placeholder="e.g. 123 Main St" 
+            maxLength={50}
+
+          />
+        </div>
+        
+        <div className="flex gap-4 mb-6">
+          <div className="flex-grow">
+            <label className="block mb-1 text-gray-400 text-sm uppercase font-bold tracking-widest">City</label>
+            <input 
+              type="text" 
+              className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none transition-colors" 
+              value={city} 
+              onChange={(e) => setCity(e.target.value)} 
+            />
           </div>
-          <div className="flex gap-2">
-            <div className="flex-grow">
-              <label className="block mb-1 text-gray-400 text-sm uppercase font-bold">City</label>
-              <input type="text" className="w-full p-2 rounded bg-gray-700" value={city} onChange={(e) => setCity(e.target.value)} />
-            </div>
-            <div className="w-20">
-              <label className="block mb-1 text-gray-400 text-sm uppercase font-bold">State</label>
-              <input type="text" className="w-full p-2 rounded bg-gray-700" value={state} onChange={(e) => setState(e.target.value)} />
-            </div>
+          <div className="w-24">
+            <label className="block mb-1 text-gray-400 text-sm uppercase font-bold tracking-widest">State</label>
+            <input 
+              type="text" 
+              className="w-full p-2 rounded bg-gray-700 focus:ring-1 focus:ring-blue-500 outline-none transition-colors uppercase" 
+              value={state} 
+              onChange={(e) => setState(e.target.value)} 
+              maxLength={2} 
+              placeholder="SC" 
+            />
           </div>
         </div>
 

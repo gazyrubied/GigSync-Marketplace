@@ -314,7 +314,7 @@ export default function GigFeed({ mode }) {
       <div className="flex items-center gap-4 bg-gray-900 border border-red-500/30 p-3 rounded-2xl shadow-2xl w-max">
         
         <div className="flex flex-col shrink-0 pl-2">
-          <p className="text-sm font-bold text-white whitespace-nowrap">Undo Application?</p>
+          <p className="text-sm font-bold text-white whitespace-nowrap">Delete Item?</p>
           <p className="text-[10px] font-medium text-gray-400 mt-0.5 whitespace-nowrap">
             This action cannot be undone.
           </p>
