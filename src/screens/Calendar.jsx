@@ -277,7 +277,6 @@ return (
               <label className="block text-sm mb-1 text-gray-300">Event Title</label>
               <input
                 className="w-full p-2 rounded bg-gray-700 text-white"
-                placeholder="Rehearsal, Travel, etc."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />

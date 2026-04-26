@@ -66,9 +66,10 @@ function CreateGig() {
 
       const gigPayload = {
         venueUid: currentUser.uid, 
+        venue: currentUser.displayName || "Local Venue", 
+        
         venueNumber: 0,            
         title: formData.title,
-        venue: formData.venue,
         pay: Number(formData.pay),
         date: eventDate,
         targetGenre: formData.targetGenre,
@@ -135,7 +136,7 @@ function CreateGig() {
             </select>
           </div>
 
-          <div>
+          {/* <div>
             <label className="text-sm font-bold text-gray-400 uppercase mb-1 block">
               Venue Name
             </label>
@@ -148,7 +149,7 @@ function CreateGig() {
               required
               disabled={loading}
             />
-          </div>
+          </div> */}
 
           <div className="grid grid-cols-2 gap-4">
             <div>

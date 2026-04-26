@@ -372,6 +372,40 @@ export default function GigFeed({ mode }) {
     }
   };
 
+  const handleExportCSV = () => {
+    const financialGigs = items.filter(gig => gig.status === 'confirmed' || gig.status === 'pending' || gig.status === 'applied');
+
+    if (financialGigs.length === 0) {
+      toast.error("No gig history to export");
+      return;
+    }
+
+    let csvContent = "data:text/csv;charset=utf-8,";
+    csvContent += "Date,Gig Title,Venue,Status,Pay ($)\n";
+
+    financialGigs.forEach(gig => {
+      const d = toDate(gig.date);
+      const dateStr = d ? d.toLocaleDateString() : "Unknown";
+      
+      const cleanTitle = (gig.title || gig.gigTitle || "Untitled").replace(/,/g, ""); 
+      const cleanVenue = (gig.venue || "Unknown Venue").replace(/,/g, "");
+      const pay = Number(gig.pay || 0);
+
+      csvContent += `"${dateStr}","${cleanTitle}","${cleanVenue}","${gig.status}","${pay}"\n`;
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "GigSync_income_report.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast.success("Income report downloaded");
+  };
+
+  
   if (loading) return <div className="text-center mt-20 text-white">Loading...</div>;
 
   return (
@@ -381,26 +415,40 @@ export default function GigFeed({ mode }) {
       </h1>
 
       {mode === 'artist-managed' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
-            <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Confirmed Pay</p>
-            <h2 className="text-3xl font-bold text-white mt-1">
-              ${stats.earned.toLocaleString()}
-            </h2>
+        <div className="mb-8">
+          {/* artist can generate csv for income from gigs */}
+          <div className="flex justify-between items-end mb-4 pr-2">
+            <h2 className="text-xl font-bold text-white tracking-wide">Financial Overview</h2>
+            
+            <button 
+              onClick={handleExportCSV}
+              className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 text-emerald-500 text-xs font-bold uppercase tracking-widest px-1 py-2 rounded-lg border border-emerald-500/30 transition-colors shadow-lg active:scale-95"
+            >
+              <span>📊</span> export csv
+            </button>
           </div>
 
-          <div className="p-5 bg-blue-900/10 border border-blue-500/30 rounded-2xl shadow-sm">
-            <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest">Avg Pay Per Gig</p>
-            <h2 className="text-3xl font-bold text-white mt-1">
-              ${stats.avg.toLocaleString()}
-            </h2>
-          </div>
-          
-          <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
-            <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest">Potential Pay</p>
-            <h2 className="text-3xl font-bold text-white mt-1">
-              ${stats.potential.toLocaleString()}
-            </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-5 bg-emerald-900/10 border border-emerald-500/30 rounded-2xl shadow-sm">
+              <p className="text-emerald-400 text-[10px] font-black uppercase tracking-widest">Confirmed Pay</p>
+              <h2 className="text-3xl font-bold text-white mt-1">
+                ${stats.earned.toLocaleString()}
+              </h2>
+            </div>
+
+            <div className="p-5 bg-blue-900/10 border border-blue-500/30 rounded-2xl shadow-sm">
+              <p className="text-blue-400 text-[10px] font-black uppercase tracking-widest">Avg Pay Per Gig</p>
+              <h2 className="text-3xl font-bold text-white mt-1">
+                ${stats.avg.toLocaleString()}
+              </h2>
+            </div>
+            
+            <div className="p-5 bg-amber-900/10 border border-amber-500/30 rounded-2xl shadow-sm">
+              <p className="text-amber-400 text-[10px] font-black uppercase tracking-widest">Potential Pay</p>
+              <h2 className="text-3xl font-bold text-white mt-1">
+                ${stats.potential.toLocaleString()}
+              </h2>
+            </div>
           </div>
         </div>
       )}
@@ -660,7 +708,9 @@ export default function GigFeed({ mode }) {
                     Details
                   </button>
 
-                  {(isPersonal || (mode === 'venue' && currentUser?.uid === gig.venueUid) || mode === 'artist-managed') && (
+                  {/* artist can only delete non accepted gigs*/}
+                  {(isPersonal || (mode === 'venue' && currentUser?.uid === gig.venueUid) || mode === 'artist-managed') && 
+                   !(mode === 'artist-managed' && gig.status === 'confirmed') && (
                     <button 
                       onClick={() => handleDelete(gig)} 
                       className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
