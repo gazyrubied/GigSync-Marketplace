@@ -16,17 +16,18 @@ export default function GigDetails() {
   const [loading, setLoading] = useState(true);
   const [userReady, setUserReady] = useState(false);
   const [gig, setGig] = useState(null);
+  
+  const [venueDetails, setVenueDetails] = useState(null);
+  
   const [err, setErr] = useState("");
 
-  // ✅ NEW: application state
   const [checkingApplied, setCheckingApplied] = useState(false);
   const [alreadyApplied, setAlreadyApplied] = useState(false);
   const [applying, setApplying] = useState(false);
   const [applyMsg, setApplyMsg] = useState("");
 
-  const [uid, setUid] = useState(null);
+  const [, setUid] = useState(null);
 
-  // Helper: application doc ref (one-per-user-per-gig)
   const appDocRef = useCallback(
     (userId) => doc(db, "gigs", gigId, "applications", userId),
     [gigId]
@@ -54,7 +55,6 @@ export default function GigDetails() {
       setAlreadyApplied(false);
 
       try {
-        // Load gig
         const snap = await getDoc(doc(db, "gigs", gigId));
         if (!snap.exists()) {
           if (!cancelled) {
@@ -65,12 +65,21 @@ export default function GigDetails() {
           return;
         }
 
+        const gigData = { id: snap.id, ...snap.data() };
+        
         if (!cancelled) {
-          setGig({ id: snap.id, ...snap.data() });
+          setGig(gigData);
           setLoading(false);
         }
 
-        // ✅ Check if already applied
+        if (gigData.venueUid) {
+          const venueSnap = await getDoc(doc(db, "users", gigData.venueUid));
+          if (venueSnap.exists() && !cancelled) {
+            setVenueDetails(venueSnap.data());
+          }
+        }
+
+        // 3. Check if already applied
         setCheckingApplied(true);
         const aSnap = await getDoc(appDocRef(user.uid));
         if (!cancelled) {
@@ -107,7 +116,6 @@ export default function GigDetails() {
       return;
     }
 
-    // UI guard
     if (alreadyApplied) {
       setApplyMsg("You already applied to this gig.");
       return;
@@ -117,7 +125,6 @@ export default function GigDetails() {
     try {
       const ref = appDocRef(user.uid);
 
-      // ✅ Hard guard: check again right before write
       const existing = await getDoc(ref);
       if (existing.exists()) {
         setAlreadyApplied(true);
@@ -125,7 +132,6 @@ export default function GigDetails() {
         return;
       }
 
-      // ✅ Create application doc (one per user)
       await setDoc(ref, {
         gigId,
         userId: user.uid,
@@ -182,10 +188,55 @@ export default function GigDetails() {
         ← Back
       </button>
 
-      <h1 style={{ marginTop: 0 }}>{gig.title || "Gig Details"}</h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
+        <h1 style={{ marginTop: 0, marginBottom: 0 }}>{gig.title || "Gig Details"}</h1>
+        
+        {/* Email Venue Button */}
+        {venueDetails?.email && (
+          <a 
+            href={`mailto:${venueDetails.email}?subject=GigSync Inquiry: ${gig.title || 'Gig'}`}
+            style={{
+              padding: "8px 12px",
+              backgroundColor: "#2563eb",
+              color: "white",
+              textDecoration: "none",
+              borderRadius: "6px",
+              fontSize: "14px",
+              fontWeight: "bold",
+              display: "inline-block"
+            }}
+          >
+            ✉️ Contact Venue
+          </a>
+        )}
+      </div>
 
       <div style={{ border: "1px solid #ddd", borderRadius: 10, padding: 16 }}>
-        <div><b>Venue:</b> {gig.venue || "—"}</div>
+        
+        <div style={{ marginBottom: "8px" }}>
+          <b>Venue:</b> {gig.venue || "—"}
+          
+          {venueDetails?.address && (
+            <div style={{ marginTop: "4px" }}>
+              <a 
+                href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${venueDetails.address}, ${venueDetails.city}, ${venueDetails.state}`)}`}
+                target="_blank" 
+                rel="noopener noreferrer"
+                style={{
+                  fontSize: "13px",
+                  color: "#2563eb",
+                  textDecoration: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px"
+                }}
+              >
+                📍 Get Directions to {venueDetails.address}
+              </a>
+            </div>
+          )}
+        </div>
+        
         <div><b>Pay:</b> {gig.pay ?? "—"}</div>
         <div>
           <b>Date:</b>{" "}

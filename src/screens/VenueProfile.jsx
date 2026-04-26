@@ -69,9 +69,36 @@ export default function VenueProfile() {
 
         <div>
           <h1 className="text-4xl font-bold mb-2">{displayVenueName}</h1>
-          <p className="text-gray-400 flex items-center gap-2">
-            📍 {venue.address ? `${venue.address}, ` : ''}{venue.city || "City"}, {venue.state || "State"}
-          </p>
+          
+          <div className="flex flex-col gap-3">
+            <p className="text-gray-400 flex items-center gap-2">
+              📍 {venue.address ? `${venue.address}, ` : ''}{venue.city || "City"}, {venue.state || "State"}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 mt-1">
+              
+              {venue.address && (
+                <a 
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${venue.address}, ${venue.city}, ${venue.state}`)}`}
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 bg-gray-900/50 hover:bg-gray-800 text-blue-400 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                >
+                  🗺️ Get Directions
+                </a>
+              )}
+
+              {venue.email && (
+                <a 
+                  href={`mailto:${venue.email}?subject=GigSync Inquiry: ${displayVenueName}`}
+                  className="inline-flex items-center gap-2 bg-gray-900/50 hover:bg-gray-800 text-blue-400 border border-gray-700/50 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
+                >
+                  ✉️ Contact Venue
+                </a>
+              )}
+
+            </div>
+          </div>
         </div>
       </div>
 
@@ -101,7 +128,7 @@ export default function VenueProfile() {
           {venue.loadIn && (
             <div className="md:col-span-2 border-t border-gray-700/50 pt-4">
               <h3 className="text-gray-500 font-bold uppercase text-[10px] tracking-widest mb-1">Load-in Instructions</h3>
-              <p className="text-gray-300 text-sm">{venue.loadIn}</p>
+              <p className="text-gray-300">{venue.loadIn}</p>
             </div>
           )}
         </div>
