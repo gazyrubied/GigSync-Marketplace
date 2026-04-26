@@ -390,7 +390,7 @@ return (
                   key={iso}
                   onClick={() => setSelectedDayISO(iso)}
                   className={[
-                    "min-h-[110px] border border-gray-700/60 p-2 text-left hover:bg-gray-900/50 transition",
+                    "h-[110px] border border-gray-700/60 p-2 flex flex-col overflow-hidden text-left hover:bg-gray-900/50 transition",
                     inMonth ? "bg-gray-800" : "bg-gray-900/40",
                     isSelected ? "ring-2 ring-blue-500/60" : "",
                   ].join(" ")}
@@ -412,7 +412,7 @@ return (
                     )}
                   </div>
 
-                  <div className="mt-2 space-y-1">
+                  <div className="mt-2 space-y-1 overflow-y-auto">
                     {dayEvents.slice(0, 2).map((ev) => (
                       <div
                         key={ev.id}
