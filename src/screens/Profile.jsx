@@ -42,6 +42,7 @@ export default function Profile() {
         setState(data.state || "");
         setBio(data.bio || "");
         setInstruments(data.instruments || "");
+        setAddress(data.address || "");
         setSocial(data.social || "");
         setPhoto(data.photo || "");
         setCapacity(data.capacity || "");

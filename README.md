@@ -1,6 +1,13 @@
 # GigSync
+> A two-sided marketplace engineered to streamline booking, communication, and financial tracking for independent artists and live music venues.
 
-GigSync is your all-in-one event planning app built specifically for musicians, bands, and DJs. Whether you're booking gigs, managing tour dates, or collaborating with venues and clients, GigSync keeps your schedule, setlists, and team communication in perfect harmony.
+GigSync eliminates the chaotic back-and-forth of booking live music. Built specifically to connect independent artists with venues, the application provides a centralized platform to broadcast gig opportunities, discover local talent, instantly communicate, and export accurate financial data.
+
+## Tech Stack & Architecture
+* **Frontend:** React.js, Tailwind CSS, Vite
+* **Backend & Database:** Firebase Authentication, Cloud Firestore (NoSQL)
+* **Testing & QA:** Cypress 
+* **Routing:** React Router DOM
 
 ## External Requirements
 
@@ -12,11 +19,8 @@ In order to build this project you first have to install:
 - Firebase CLI (Run `npm install -g firebase-tools`)
 
 ## Setup
-
-After cloning the repository, follow these one-time setup steps:
-
 git clone https://github.com/SCCapstone/IronSpur.git
-
+After cloning the repository, follow these one-time setup steps:
 npm install
 
 ## Running
