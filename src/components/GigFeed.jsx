@@ -542,7 +542,7 @@ export default function GigFeed({ mode }) {
                   </button>
                 </div>
 
-                <div className="space-y-1.5 flex flex-col h-full">
+                <div className="space-y-1.5 ">
                   <label className="text-[10px] font-bold text-gray-500 uppercase ml-1">Max Pay</label>
                   <select
                     value={maxPay}
